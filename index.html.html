@@ -1,0 +1,3358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADES · OPS Control Diario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    /* Navy base */
+    --sky: #E8F4FF;
+    --sky-mid: #B8D9F8;
+    --sky-deep: #0A1F44;
+    --sky-accent: #0D2B6B;
+    /* Gold accent */
+    --gold: #D4920A;
+    --gold-light: #F0B429;
+    --gold-vivid: #FFCE3D;
+    /* Cyan electric */
+    --cyan: #00B4D8;
+    --cyan-bg: #E0F7FC;
+    /* Backgrounds */
+    --runway: #F0F4FA;
+    --concrete: #D8E2F0;
+    --steel: #6B7A99;
+    --ink: #0D1B3E;
+    --ink-light: #3A4A6B;
+    --white: #FFFFFF;
+    /* Status */
+    --green: #05C27A;
+    --green-bg: #E6FAF3;
+    --amber: #F5A623;
+    --amber-bg: #FFF5E0;
+    --red: #F03E3E;
+    --red-bg: #FFF0F0;
+    --purple: #7C3AED;
+    --purple-bg: #F3EFFE;
+    --radius: 10px;
+    --radius-lg: 16px;
+    --shadow: 0 1px 4px rgba(13,27,62,0.08), 0 4px 16px rgba(13,27,62,0.06);
+    --shadow-md: 0 6px 24px rgba(13,27,62,0.14);
+    --shadow-lg: 0 12px 40px rgba(13,27,62,0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--runway);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .app-header {
+    background: linear-gradient(135deg, #0A1F44 0%, #0D2B6B 60%, #1A3A8F 100%);
+    border-bottom: 3px solid var(--gold);
+    padding: 0 32px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 20px rgba(10,31,68,0.35);
+  }
+  .app-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .app-logo-mark {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-vivid) 100%);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(212,146,10,0.4);
+  }
+  .app-logo-mark svg { width: 18px; height: 18px; fill: white; }
+  .app-logo-text { font-size: 15px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.3px; }
+  .app-logo-sub { font-size: 11px; color: var(--gold-vivid); font-weight: 500; }
+  .header-tabs {
+    display: flex;
+    gap: 3px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 3px;
+  }
+  .tab-btn {
+    padding: 6px 14px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.65);
+    cursor: pointer;
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.1); }
+  .tab-btn.active {
+    background: var(--gold);
+    color: var(--ink);
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(212,146,10,0.45);
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .live-dot {
+    width: 7px; height: 7px;
+    background: var(--cyan);
+    border-radius: 50%;
+    animation: pulse-dot 2s infinite;
+    box-shadow: 0 0 6px var(--cyan);
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+  }
+  .live-label { font-size: 12px; color: rgba(255,255,255,0.7); }
+
+  /* ── VIEWS ── */
+  .view { display: none; padding: 28px 32px; max-width: 1200px; margin: 0 auto; }
+  .view.active { display: block; }
+
+  /* ── FORM VIEW ── */
+  .form-header {
+    margin-bottom: 24px;
+  }
+  .form-title { font-size: 22px; font-weight: 700; color: var(--ink); }
+  .form-subtitle { font-size: 13px; color: var(--steel); margin-top: 3px; }
+
+  .form-card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+  .form-section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--cyan);
+    margin-bottom: 18px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--concrete);
+  }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-light);
+  }
+  input[type="text"],
+  input[type="date"],
+  input[type="time"],
+  select,
+  textarea {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--runway);
+    border: 1px solid var(--concrete);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    outline: none;
+    transition: border 0.15s, box-shadow 0.15s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--sky-deep);
+    box-shadow: 0 0 0 3px rgba(74,144,196,0.12);
+    background: var(--white);
+  }
+  textarea { resize: vertical; min-height: 72px; }
+
+  .radio-group { display: flex; gap: 10px; }
+  .radio-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 14px;
+    border-radius: var(--radius);
+    border: 1.5px solid var(--concrete);
+    background: var(--runway);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-light);
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .radio-btn:hover { border-color: var(--sky-deep); color: var(--sky-accent); }
+  .radio-btn.selected-yes { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+  .radio-btn.selected-no { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+  .radio-btn.selected-am { border-color: var(--amber); background: var(--amber-bg); color: #B45309; }
+  .radio-btn.selected-pm { border-color: var(--purple); background: var(--purple-bg); color: var(--purple); }
+  .radio-btn input { display: none; }
+
+  .conditional-block {
+    background: var(--red-bg);
+    border: 1px solid #FCA5A5;
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-top: 10px;
+    display: none;
+  }
+  .conditional-block.show { display: block; }
+  .conditional-block label { color: #991B1B; }
+
+  .estado-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .estado-btn {
+    padding: 8px 6px;
+    border-radius: var(--radius);
+    border: 1.5px solid var(--concrete);
+    background: var(--runway);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--ink-light);
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .estado-btn:hover { border-color: var(--sky-deep); }
+  .estado-btn.sel-entiempo { border-color: var(--green); background: var(--green-bg); color: #065F46; }
+  .estado-btn.sel-demorado { border-color: var(--amber); background: var(--amber-bg); color: #92400E; }
+  .estado-btn.sel-cancelado { border-color: var(--red); background: var(--red-bg); color: #991B1B; }
+  .estado-btn.sel-reprogramado { border-color: var(--purple); background: var(--purple-bg); color: #5B21B6; }
+  .estado-btn.sel-pernocta { border-color: var(--sky-deep); background: var(--sky); color: var(--sky-accent); }
+  .estado-btn.sel-origina { border-color: #1D4ED8; background: #EFF6FF; color: #1D4ED8; }
+
+  .form-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 20px;
+  }
+  .btn {
+    padding: 10px 22px;
+    border-radius: var(--radius);
+    border: none;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-vivid) 100%);
+    color: var(--ink);
+    font-weight: 700;
+    box-shadow: 0 2px 10px rgba(212,146,10,0.35);
+  }
+  .btn-primary:hover { background: linear-gradient(135deg, #C4840A 0%, var(--gold) 100%); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(212,146,10,0.5); }
+  .btn-secondary {
+    background: var(--concrete);
+    color: var(--ink-light);
+  }
+  .btn-secondary:hover { background: var(--sky-mid); }
+  .btn-danger {
+    background: var(--red-bg);
+    color: var(--red);
+    border: 1px solid #FCA5A5;
+  }
+  .btn-danger:hover { background: #FEE2E2; }
+  .btn-export {
+    background: var(--green-bg);
+    color: #065F46;
+    border: 1px solid #6EE7B7;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-export:hover { background: #D1FAE5; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--ink);
+    color: white;
+    padding: 12px 20px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.25s;
+    z-index: 999;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { background: #065F46; }
+  .toast.error { background: #991B1B; }
+
+  /* ── DASHBOARD VIEW ── */
+  .dash-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .dash-title { font-size: 22px; font-weight: 700; color: var(--ink); }
+  .date-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 6px 14px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--concrete);
+  }
+  .date-nav button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--steel);
+    font-size: 16px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: color 0.1s;
+  }
+  .date-nav button:hover { color: var(--cyan); }
+  #nav-date-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    min-width: 130px;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .dash-actions { display: flex; gap: 8px; }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .kpi-card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    padding: 18px 16px;
+    box-shadow: var(--shadow);
+    border-top: 4px solid transparent;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: -10px;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    opacity: 0.07;
+  }
+  .kpi-card.blue  { border-top-color: var(--cyan); }
+  .kpi-card.blue::before { background: var(--cyan); }
+  .kpi-card.green { border-top-color: var(--green); }
+  .kpi-card.green::before { background: var(--green); }
+  .kpi-card.amber { border-top-color: var(--amber); }
+  .kpi-card.amber::before { background: var(--amber); }
+  .kpi-card.red   { border-top-color: var(--red); }
+  .kpi-card.red::before { background: var(--red); }
+  .kpi-card.purple{ border-top-color: var(--purple); }
+  .kpi-card.purple::before { background: var(--purple); }
+
+  .kpi-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--steel);
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .kpi-card.blue  .kpi-value { color: var(--cyan); }
+  .kpi-card.green .kpi-value { color: var(--green); }
+  .kpi-card.amber .kpi-value { color: var(--amber); }
+  .kpi-card.red   .kpi-value { color: var(--red); }
+  .kpi-card.purple .kpi-value { color: var(--purple); }
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--steel);
+    margin-top: 5px;
+  }
+  .kpi-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-top: 6px;
+  }
+  .badge-ok { background: var(--green-bg); color: #065F46; }
+  .badge-warn { background: var(--amber-bg); color: #92400E; }
+  .badge-alert { background: var(--red-bg); color: #991B1B; }
+
+  /* OKR Section */
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-light);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 14px;
+  }
+  .okr-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .okr-card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .okr-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .okr-name { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .okr-target { font-size: 11px; color: var(--steel); margin-top: 2px; }
+  .okr-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .okr-bar-track {
+    height: 6px;
+    background: var(--concrete);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .okr-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.6s cubic-bezier(.4,0,.2,1);
+  }
+  .okr-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+  }
+  .okr-actual { font-size: 11px; color: var(--steel); }
+  .okr-status-label { font-size: 11px; font-weight: 600; }
+
+  /* Charts Row */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .chart-card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    border-left: 3px solid var(--gold);
+  }
+  .chart-title { font-size: 11px; font-weight: 700; color: var(--sky-accent); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.7px; }
+
+  /* Bar chart CSS-only */
+  .bar-chart { display: flex; gap: 8px; align-items: flex-end; height: 100px; }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+  .bar-fill {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.4s ease;
+    min-height: 4px;
+  }
+  .bar-label { font-size: 10px; color: var(--steel); text-align: center; white-space: nowrap; }
+  .bar-val { font-size: 11px; font-weight: 600; color: var(--ink); }
+
+  /* Donut chart CSS */
+  .donut-wrap { display: flex; align-items: center; gap: 20px; }
+  .donut-svg { flex-shrink: 0; }
+  .donut-legend { display: flex; flex-direction: column; gap: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-light); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-val { font-weight: 600; color: var(--ink); margin-left: auto; padding-left: 12px; }
+
+  /* Flights Table */
+  .flights-card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .flights-header {
+    padding: 14px 20px;
+    background: linear-gradient(90deg, var(--sky-deep) 0%, var(--sky-accent) 100%);
+    border-bottom: 2px solid var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .flights-header-title { font-size: 13px; font-weight: 700; color: #FFFFFF; letter-spacing: 0.2px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--steel);
+    padding: 10px 14px;
+    text-align: left;
+    background: var(--runway);
+    border-bottom: 1px solid var(--concrete);
+  }
+  tbody tr { border-bottom: 1px solid var(--concrete); transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--sky); }
+  tbody td { font-size: 12px; padding: 10px 14px; color: var(--ink); }
+  .flight-no {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .badge-entiempo { background: var(--green-bg); color: #065F46; }
+  .badge-demorado { background: var(--amber-bg); color: #92400E; }
+  .badge-cancelado { background: var(--red-bg); color: #991B1B; }
+  .badge-reprogramado { background: var(--purple-bg); color: #5B21B6; }
+  .badge-pernocta { background: var(--sky); color: var(--gold); }
+  .badge-origina { background: #EFF6FF; color: #1D4ED8; }
+  .badge-am { background: var(--amber-bg); color: #92400E; }
+  .badge-pm { background: var(--purple-bg); color: #5B21B6; }
+  .icon-flag { color: var(--red); font-size: 12px; }
+  .icon-ok { color: var(--green); font-size: 12px; }
+  .action-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--steel);
+    font-size: 14px;
+    padding: 3px 5px;
+    border-radius: 4px;
+    transition: color 0.1s;
+  }
+  .action-btn:hover { color: var(--red); }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--steel);
+  }
+  .empty-state-icon { font-size: 36px; margin-bottom: 10px; }
+  .empty-state-text { font-size: 14px; }
+
+  /* Supervisor leaderboard */
+  .leader-list { display: flex; flex-direction: column; gap: 8px; }
+  .leader-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .leader-name { font-size: 12px; color: var(--ink); flex: 1; }
+  .leader-bar-track { flex: 2; height: 6px; background: var(--concrete); border-radius: 99px; overflow: hidden; }
+  .leader-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold) 0%, var(--gold-vivid) 100%); border-radius: 99px; transition: width 0.5s; }
+  .leader-count { font-size: 12px; font-weight: 600; color: var(--ink); min-width: 24px; text-align: right; font-family: 'JetBrains Mono', monospace; }
+
+  /* OKR settings */
+  .okr-settings-card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .okr-inputs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .okr-input-row { display: flex; flex-direction: column; gap: 5px; }
+
+  /* Estado bar chart */
+  .estado-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .estado-bar-label {
+    font-size: 11px;
+    color: var(--ink-light);
+    min-width: 100px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .estado-bar-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .estado-bar-track {
+    flex: 1;
+    height: 20px;
+    background: var(--runway);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+  .estado-bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.6s cubic-bezier(.4,0,.2,1);
+    display: flex;
+    align-items: center;
+    padding-left: 8px;
+    min-width: 28px;
+  }
+  .estado-bar-inner-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: white;
+    white-space: nowrap;
+  }
+  .estado-bar-count {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    min-width: 28px;
+    text-align: right;
+  }
+  .estado-bar-pct {
+    font-size: 10px;
+    color: var(--steel);
+    min-width: 34px;
+    text-align: right;
+  }
+
+  /* Top aerolínea */
+  .top-aero-name {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--cyan);
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+  .top-aero-count {
+    font-size: 13px;
+    color: var(--steel);
+    margin-bottom: 12px;
+  }
+  .top-aero-mini-list { display: flex; flex-direction: column; gap: 5px; }
+  .top-aero-mini-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .top-aero-mini-bar-track { flex: 1; height: 5px; background: var(--concrete); border-radius: 99px; overflow: hidden; }
+  .top-aero-mini-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold) 0%, var(--gold-vivid) 100%); border-radius: 99px; }
+
+  /* Demora row con aerolínea */
+  .delay-aero-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+  .delay-aero-tag {
+    font-size: 10px;
+    background: var(--cyan-bg);
+    color: #007A9A;
+    border: 1px solid var(--cyan);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-weight: 600;
+  }
+
+  input[type="time"] {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+  }
+  input[type="time"]::-webkit-datetime-edit-ampm-field { display: none; }
+  input[type="time"]::-webkit-calendar-picker-indicator { opacity: 0.6; }
+
+  /* Export area */
+  #export-target { background: var(--runway); }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+    .okr-grid { grid-template-columns: 1fr; }
+    .form-grid, .form-grid-3 { grid-template-columns: 1fr; }
+    .estado-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .view { padding: 16px; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .app-header { padding: 0 16px; }
+    .header-tabs .tab-btn { padding: 6px 10px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="app-logo">
+    <div class="app-logo-mark">
+      <svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0012 2a1.5 1.5 0 00-1.5 1.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+    </div>
+    <div>
+      <div class="app-logo-text">ADES · OPS Control</div>
+      <div class="app-logo-sub">SAL / MSLP · Registro Diario de Vuelos</div>
+    </div>
+  </div>
+  <div class="header-tabs">
+    <button class="tab-btn active" onclick="switchView('dashboard')">📊 Dashboard</button>
+    <button class="tab-btn" onclick="switchView('form')">✈️ Registrar Vuelo</button>
+    <button class="tab-btn" onclick="switchView('tendencias')">📈 Tendencias</button>
+    <button class="tab-btn" onclick="switchView('reporte')">📋 Reporte Mensual</button>
+    <button class="tab-btn" onclick="switchView('rampa')">🗒 Rampa</button>
+    <button class="tab-btn" onclick="switchView('backup')">💾 Backup</button>
+    <button class="tab-btn" onclick="switchView('okr-settings')">🎯 OKR</button>
+  </div>
+  <div class="header-right">
+    <div class="live-dot"></div>
+    <span class="live-label" id="current-date-label"></span>
+  </div>
+</header>
+
+<!-- ══════════════ DASHBOARD VIEW ══════════════ -->
+<div class="view active" id="view-dashboard">
+  <div id="export-target">
+    <!-- Toolbar -->
+    <div class="dash-toolbar">
+      <div>
+        <div class="dash-title">Resumen Ejecutivo Operacional</div>
+        <div style="font-size:12px;color:var(--steel);margin-top:2px;">Aeropuerto Internacional Óscar Arnulfo Romero y Galdámez</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="date-nav">
+          <button onclick="changeDay(-1)">◀</button>
+          <span id="nav-date-label"></span>
+          <button onclick="changeDay(1)">▶</button>
+        </div>
+        <div class="dash-actions">
+          <button class="btn btn-export" onclick="exportPNG()">
+            <span>📥</span> PNG
+          </button>
+          <button class="btn btn-export" onclick="exportPDF()" style="background:var(--sky);border-color:var(--sky-mid);color:var(--sky-accent);">
+            <span>📄</span> PDF
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid" id="kpi-grid">
+      <div class="kpi-card blue">
+        <div class="kpi-label">Total Vuelos</div>
+        <div class="kpi-value" id="kpi-total">0</div>
+        <div class="kpi-sub" id="kpi-am-pm">0 registrados hoy</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">En Tiempo</div>
+        <div class="kpi-value" id="kpi-otp">–</div>
+        <div class="kpi-sub">% de vuelos en tiempo</div>
+        <div class="kpi-badge" id="kpi-otp-badge"></div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Fallas GSE</div>
+        <div class="kpi-value" id="kpi-gse">0</div>
+        <div class="kpi-sub" id="kpi-gse-pct">0% de vuelos</div>
+        <div class="kpi-badge" id="kpi-gse-badge"></div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-label">Incidentes</div>
+        <div class="kpi-value" id="kpi-inc">0</div>
+        <div class="kpi-sub" id="kpi-inc-pct">0% de vuelos</div>
+        <div class="kpi-badge" id="kpi-inc-badge"></div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-label">Demoras / Cancel.</div>
+        <div class="kpi-value" id="kpi-delays">0</div>
+        <div class="kpi-sub" id="kpi-delays-sub">Demorados + Cancelados</div>
+      </div>
+    </div>
+
+    <!-- OKR Section -->
+    <div class="section-title">Objetivos y Resultados Clave (OKR)</div>
+    <div class="okr-grid" id="okr-grid">
+      <!-- Rendered by JS -->
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Estado de Vuelos del Día</div>
+        <div id="estado-chart"></div>
+      </div>
+      <div class="chart-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <div class="chart-title" style="margin-bottom:0;">Vuelos por Líder / Supervisor</div>
+        </div>
+        <div class="leader-list" id="leader-list"></div>
+      </div>
+    </div>
+
+    <!-- KPI aerolínea top + demoras -->
+    <div class="charts-row" style="grid-template-columns:1fr 2fr;">
+      <div class="chart-card" id="top-aerolinea-card">
+        <div class="chart-title">Aerolínea con más operaciones</div>
+        <div id="top-aerolinea-content"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Motivos de Demora</div>
+        <div id="delay-reasons-list"></div>
+      </div>
+    </div>
+
+    <!-- Flights Table -->
+    <div class="flights-card">
+      <div class="flights-header">
+        <div class="flights-header-title" id="flights-table-title">Vuelos del día</div>
+        <div style="font-size:11px;color:var(--steel);" id="flights-count-label"></div>
+      </div>
+      <div id="flights-table-body"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ FORM VIEW ══════════════ -->
+<div class="view" id="view-form">
+  <div class="form-header">
+    <div class="form-title">Registrar Vuelo Atendido</div>
+    <div class="form-subtitle">Complete los campos del vuelo. Los datos se guardan automáticamente por fecha.</div>
+  </div>
+
+  <!-- Identificación -->
+  <div class="form-card">
+    <div class="edit-mode-banner" id="edit-mode-banner">✏️ Modo edición — modificando vuelo <span id="edit-mode-vuelo"></span>. Guarda los cambios o cancela.</div>
+    <div class="form-section-label">Identificación del Vuelo</div>
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label>Fecha de operación *</label>
+        <input type="date" id="f-fecha" onchange="renderFormFlightsList()">
+      </div>
+      <div class="form-group">
+        <label>Aerolínea cliente *</label>
+        <input type="text" id="f-aerolinea" placeholder="Seleccione o escriba…" list="aerolineas-list" autocomplete="off">
+        <datalist id="aerolineas-list">
+          <option value="Avianca">
+          <option value="DHL">
+          <option value="FedEx">
+          <option value="Iberia">
+          <option value="Global X">
+          <option value="UPS">
+          <option value="Amerijet">
+          <option value="ATLAS Air">
+          <option value="Kalitta Air">
+        </datalist>
+      </div>
+      <div class="form-group">
+        <label>Número de vuelo *</label>
+        <input type="text" id="f-vuelo" placeholder="Ej. CM241, AA302, UA123">
+      </div>
+    </div>
+    <div class="form-grid" style="margin-top:14px;">
+      <div class="form-group">
+        <label>ETA — Hora estimada de llegada (24h)</label>
+        <input type="time" id="f-hora-llegada" step="60" min="00:00" max="23:59" placeholder="HH:MM">
+      </div>
+      <div class="form-group">
+        <label>ETD — Hora estimada de salida (24h)</label>
+        <input type="time" id="f-hora-salida" step="60" min="00:00" max="23:59" placeholder="HH:MM">
+      </div>
+    </div>
+  </div>
+
+  <!-- Estado del vuelo -->
+  <div class="form-card">
+    <div class="form-section-label">Estado de Salida / Llegada</div>
+    <div class="estado-grid" id="estado-grid">
+      <div class="estado-btn" onclick="selectEstado('En tiempo')">✅ En tiempo</div>
+      <div class="estado-btn" onclick="selectEstado('Demorado')">⏱ Demorado</div>
+      <div class="estado-btn" onclick="selectEstado('Cancelado')">❌ Cancelado</div>
+      <div class="estado-btn" onclick="selectEstado('Reprogramado')">🔄 Reprogramado</div>
+      <div class="estado-btn" onclick="selectEstado('Pernocta')">🌙 Pernocta</div>
+      <div class="estado-btn" onclick="selectEstado('Origina')">🛫 Origina</div>
+    </div>
+    <div id="estado-extra-block" class="conditional-block" style="background:var(--amber-bg);border-color:#FCD34D;margin-top:12px;">
+      <div class="form-group">
+        <label style="color:#92400E;">Motivo / observación de cancelación o reprogramación</label>
+        <textarea id="f-estado-obs" placeholder="Describa el motivo de la cancelación, reprogramación o pernocta…"></textarea>
+      </div>
+    </div>
+    <div id="demora-block" class="conditional-block" style="background:var(--amber-bg);border-color:#FCD34D;margin-top:12px;">
+      <div class="form-group" style="margin-bottom:10px;">
+        <label style="color:#92400E;">Motivos de la demora (selección múltiple)</label>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+          <span class="demora-tag" onclick="toggleDemoraTag(this,'Llegada tardía de la aeronave')">Llegada tardía de la aeronave</span>
+          <span class="demora-tag" onclick="toggleDemoraTag(this,'Falla de equipo GSE')">Falla de equipo GSE</span>
+          <span class="demora-tag" onclick="toggleDemoraTag(this,'Espera de pasajeros / conexión')">Espera de pasajeros / conexión</span>
+          <span class="demora-tag" onclick="toggleDemoraTag(this,'Carga / equipaje tardío')">Carga / equipaje tardío</span>
+          <span class="demora-tag" onclick="toggleDemoraTag(this,'Condiciones climáticas')">Condiciones climáticas</span>
+          <span class="demora-tag" onclick="toggleDemoraTag(this,'Tráfico aéreo / ATC')">Tráfico aéreo / ATC</span>
+          <span class="demora-tag" onclick="toggleDemoraTag(this,'Falta de personal')">Falta de personal</span>
+          <span class="demora-tag" onclick="toggleDemoraTag(this,'Reabastecimiento de combustible')">Reabastecimiento de combustible</span>
+          <span class="demora-tag" onclick="toggleDemoraTag(this,'Catering tardío')">Catering tardío</span>
+          <span class="demora-tag" onclick="toggleDemoraTag(this,'Limpieza de cabina')">Limpieza de cabina</span>
+          <span class="demora-tag" onclick="toggleDemoraTag(this,'Documentación / trámites')">Documentación / trámites</span>
+          <span class="demora-tag" onclick="toggleDemoraTag(this,'Inspección de seguridad')">Inspección de seguridad</span>
+          <span class="demora-tag" onclick="toggleDemoraTag(this,'Mantenimiento de aeronave')">Mantenimiento de aeronave</span>
+          <span class="demora-tag" onclick="toggleDemoraTag(this,'Despacho / load sheet')">Despacho / load sheet</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label style="color:#92400E;">Otro motivo / detalle adicional</label>
+        <textarea id="f-demora-otro" placeholder="Agregue cualquier motivo no listado o detalle adicional sobre la demora…"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- GSE -->
+  <div class="form-card">
+    <div class="form-section-label">Falla de Equipo GSE</div>
+    <div style="margin-bottom:12px;">
+      <label style="display:block;margin-bottom:8px;">¿Se registró falla de equipo GSE durante este vuelo? *</label>
+      <div class="radio-group">
+        <label class="radio-btn" id="rb-gse-si" onclick="selectGSE('si')">
+          <input type="radio" name="gse" value="si"> ⚠️ Sí, hubo falla
+        </label>
+        <label class="radio-btn" id="rb-gse-no" onclick="selectGSE('no')">
+          <input type="radio" name="gse" value="no"> ✓ Sin fallas GSE
+        </label>
+      </div>
+    </div>
+    <div id="gse-block" class="conditional-block">
+      <div class="form-group" style="margin-bottom:10px;">
+        <label style="color:#991B1B;">Fallas comunes (selección rápida)</label>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;" id="gse-quick-tags">
+          <span class="gse-tag" onclick="addGSEQuick('GPU sin arranque')">GPU sin arranque</span>
+          <span class="gse-tag" onclick="addGSEQuick('Cinta transportadora bloqueada')">Cinta bloqueada</span>
+          <span class="gse-tag" onclick="addGSEQuick('Escalera hidráulica sin presión')">Escalera sin presión</span>
+          <span class="gse-tag" onclick="addGSEQuick('Pushback sin potencia')">Pushback sin potencia</span>
+          <span class="gse-tag" onclick="addGSEQuick('Cargador de equipaje inoperativo')">Cargador inoperativo</span>
+          <span class="gse-tag" onclick="addGSEQuick('Chiller / ACU sin frío')">Chiller sin frío</span>
+          <span class="gse-tag" onclick="addGSEQuick('Bus de pasajeros averiado')">Bus averiado</span>
+          <span class="gse-tag" onclick="addGSEQuick('Catering truck con falla mecánica')">Catering truck</span>
+          <span class="gse-tag" onclick="addGSEQuick('Fuente de energía eléctrica (AGPU) fuera de servicio')">AGPU fuera de servicio</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label style="color:#991B1B;">Descripción completa de la falla *</label>
+        <textarea id="f-gse-desc" placeholder="Describa el equipo afectado, tipo de falla, impacto operacional y acciones tomadas…"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Incidente -->
+  <div class="form-card">
+    <div class="form-section-label">Incidente o Accidente</div>
+    <div style="margin-bottom:12px;">
+      <label style="display:block;margin-bottom:8px;">¿Se reportó incidente o accidente durante este vuelo? *</label>
+      <div class="radio-group">
+        <label class="radio-btn" id="rb-inc-si" onclick="selectINC('si')">
+          <input type="radio" name="inc" value="si"> 🚨 Sí, se reportó
+        </label>
+        <label class="radio-btn" id="rb-inc-no" onclick="selectINC('no')">
+          <input type="radio" name="inc" value="no"> ✓ Sin incidentes
+        </label>
+      </div>
+    </div>
+    <div id="inc-block" class="conditional-block">
+      <div class="form-group" style="margin-bottom:10px;">
+        <label style="color:#991B1B;">Tipo de evento</label>
+        <select id="f-inc-tipo">
+          <option value="">– Seleccione tipo –</option>
+          <option>Incidente de rampa (daño a aeronave)</option>
+          <option>Incidente de rampa (daño a equipo)</option>
+          <option>Accidente personal (lesión)</option>
+          <option>Derrame de combustible / fluidos</option>
+          <option>FOD detectado en pista / plataforma</option>
+          <option>Near miss (cuasi-accidente)</option>
+          <option>Violación de seguridad</option>
+          <option>Otro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label style="color:#991B1B;">Descripción del evento *</label>
+        <textarea id="f-inc-desc" placeholder="Describa lo ocurrido, personas o equipos involucrados, hora del evento y acciones inmediatas tomadas…"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Responsable y mejoras -->
+  <div class="form-card">
+    <div class="form-section-label">Responsable y Observaciones</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Líder / Supervisor a cargo *</label>
+        <select id="f-supervisor">
+          <option value="">– Seleccione supervisor –</option>
+          <option>Armando Rosales</option>
+          <option>Diego Alonso</option>
+          <option>Gerber Villalta</option>
+          <option>Iván Renderos</option>
+          <option>Luis Santamaria</option>
+          <option>Erick Lovo</option>
+          <option>Wilfredo Chirino</option>
+          <option>Ulises Recinos</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tipo de operación</label>
+        <select id="f-tipo-op">
+          <option value="">– Seleccione –</option>
+          <option>Vuelo comercial</option>
+          <option>Vuelo regular</option>
+          <option>Vuelo charter</option>
+          <option>Vuelo humanitario / gubernamental</option>
+          <option>Vuelo de carga</option>
+          <option>Vuelo de entrenamiento</option>
+          <option>Ferry flight</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:14px;">
+      <label>Puntos de mejora detectados <span style="color:var(--steel);font-weight:400;">(opcional)</span></label>
+      <textarea id="f-mejoras" placeholder="Anote oportunidades de mejora observadas durante la atención de este vuelo…"></textarea>
+    </div>
+    <div class="form-group" style="margin-top:14px;">
+      <label>Observaciones generales <span style="color:var(--steel);font-weight:400;">(opcional)</span></label>
+      <textarea id="f-obs" placeholder="Cualquier información adicional relevante…"></textarea>
+    </div>
+  </div>
+
+  <div class="form-actions" id="form-actions-bar">
+    <button class="btn btn-secondary" onclick="clearForm()">Limpiar formulario</button>
+    <button class="btn btn-danger" id="btn-cancel-edit" style="display:none;" onclick="cancelEdit()">✕ Cancelar edición</button>
+    <button class="btn btn-primary" id="btn-save-record" onclick="saveFlightRecord()">✈️ Guardar registro</button>
+  </div>
+
+  <!-- Resumen de vuelos del día (ordenado por ETA) -->
+  <div class="flights-card" id="flights-attended-card" style="margin-top:24px;">
+    <div class="flights-header">
+      <div>
+        <div class="flights-header-title">Vuelos registrados hoy — orden por ETA</div>
+        <div style="font-size:11px;color:var(--steel);margin-top:2px;" id="form-flights-count"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn btn-export" id="btn-export-flights-attended" style="padding:6px 12px;font-size:11px;" onclick="exportFlightsAttendedPNG()">🖼 Imagen</button>
+        <button class="btn btn-export" style="padding:6px 12px;font-size:11px;background:var(--sky);border-color:var(--sky-mid);color:var(--sky-accent);" onclick="exportDiarioResumenPDF()">📄 PDF Resumen</button>
+      </div>
+    </div>
+    <!-- Filtros rápidos -->
+    <div id="filtros-rapidos" style="display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid var(--concrete);flex-wrap:wrap;">
+      <button class="filtro-btn filtro-active" onclick="setFiltro('todos',this)">Todos</button>
+      <button class="filtro-btn" onclick="setFiltro('En tiempo',this)">✅ En tiempo</button>
+      <button class="filtro-btn" onclick="setFiltro('Demorado',this)">⏱ Demorados</button>
+      <button class="filtro-btn" onclick="setFiltro('Cancelado',this)">❌ Cancelados</button>
+      <button class="filtro-btn" onclick="setFiltro('gse',this)">⚠️ GSE</button>
+      <button class="filtro-btn" onclick="setFiltro('incidente',this)">🚨 Incidentes</button>
+    </div>
+    <div id="form-flights-list"></div>
+  </div>
+</div>
+
+<!-- ══════════════ REPORTE MENSUAL VIEW ══════════════ -->
+<div class="view" id="view-reporte">
+  <div class="form-header">
+    <div class="form-title">Reporte Mensual por Cliente</div>
+    <div class="form-subtitle">Genera el reporte de performance operacional para presentar a cada aerolínea cliente.</div>
+  </div>
+
+  <!-- Selector -->
+  <div class="flights-card" style="margin-bottom:16px;">
+    <div class="flights-header"><div class="flights-header-title">Parámetros del reporte</div></div>
+    <div style="padding:16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;align-items:end;">
+      <div class="form-group" style="margin:0;">
+        <label>Aerolínea cliente</label>
+        <select id="rep-aerolinea" onchange="renderReporteMensual()">
+          <option value="">— Todas las aerolíneas —</option>
+          <option>Avianca</option><option>DHL</option><option>FedEx</option>
+          <option>Iberia</option><option>Global X</option><option>UPS</option>
+          <option>Amerijet</option><option>ATLAS Air</option><option>Kalitta Air</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label>Mes</label>
+        <select id="rep-mes" onchange="renderReporteMensual()">
+          <option value="1">Enero</option><option value="2">Febrero</option>
+          <option value="3">Marzo</option><option value="4">Abril</option>
+          <option value="5">Mayo</option><option value="6">Junio</option>
+          <option value="7">Julio</option><option value="8">Agosto</option>
+          <option value="9">Septiembre</option><option value="10">Octubre</option>
+          <option value="11">Noviembre</option><option value="12">Diciembre</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label>Año</label>
+        <select id="rep-anio" onchange="renderReporteMensual()"></select>
+      </div>
+    </div>
+    <div style="padding:0 16px 16px;display:flex;gap:8px;">
+      <button class="btn btn-primary" onclick="exportReportePDF()">📄 Exportar PDF institucional</button>
+      <button class="btn btn-export" style="padding:6px 14px;" onclick="exportReporteCSV()">📊 Exportar CSV</button>
+    </div>
+  </div>
+
+  <!-- Preview KPIs -->
+  <div id="rep-kpis" style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px;"></div>
+
+  <!-- Charts row -->
+  <div class="charts-row" style="margin-bottom:16px;">
+    <div class="chart-card">
+      <div class="chart-title">Estado de vuelos del mes</div>
+      <div id="rep-estado-chart"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">OTP por semana</div>
+      <div id="rep-otp-semanal"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Principales motivos de demora</div>
+      <div id="rep-demoras-chart"></div>
+    </div>
+  </div>
+
+  <!-- Tabla de vuelos -->
+  <div class="flights-card">
+    <div class="flights-header">
+      <div class="flights-header-title">Detalle de vuelos del mes</div>
+      <div id="rep-vuelos-count" style="font-size:11px;color:var(--steel);"></div>
+    </div>
+    <div id="rep-tabla-vuelos" style="overflow-x:auto;"></div>
+  </div>
+</div>
+
+<!-- ══════════════ TENDENCIAS VIEW ══════════════ -->
+<div class="view" id="view-tendencias">
+  <div class="form-header">
+    <div class="form-title">Historial de Tendencias</div>
+    <div class="form-subtitle">Análisis de los últimos 30 días de operación.</div>
+  </div>
+  <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
+    <button class="filtro-btn filtro-active" id="tend-btn-7" onclick="setTendRange(7,this)">7 días</button>
+    <button class="filtro-btn" id="tend-btn-14" onclick="setTendRange(14,this)">14 días</button>
+    <button class="filtro-btn" id="tend-btn-30" onclick="setTendRange(30,this)">30 días</button>
+  </div>
+  <!-- KPIs de periodo -->
+  <div id="tend-kpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;"></div>
+  <!-- Gráfico OTP -->
+  <div class="chart-card" style="margin-bottom:16px;">
+    <div class="chart-title">OTP Diario (%)</div>
+    <div id="tend-otp-chart" style="overflow-x:auto;"></div>
+  </div>
+  <!-- Gráfico demoras + GSE -->
+  <div class="charts-row" style="margin-bottom:16px;">
+    <div class="chart-card">
+      <div class="chart-title">Demoras por día</div>
+      <div id="tend-demoras-chart"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Fallas GSE por día</div>
+      <div id="tend-gse-chart"></div>
+    </div>
+  </div>
+  <!-- Ranking aerolíneas del periodo -->
+  <div class="chart-card">
+    <div class="chart-title">Operaciones por aerolínea — periodo</div>
+    <div id="tend-aero-rank"></div>
+  </div>
+</div>
+
+<!-- ══════════════ RAMPA VIEW ══════════════ -->
+<div class="view" id="view-rampa">
+  <div class="form-header">
+    <div class="form-title">Observaciones de Rampa</div>
+    <div class="form-subtitle">Notas del turno — condiciones generales, NOTAM, infraestructura, personal.</div>
+  </div>
+  <div class="flights-card" style="margin-bottom:16px;">
+    <div class="flights-header">
+      <div class="flights-header-title">Nueva observación</div>
+    </div>
+    <div style="padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-group">
+        <label>Fecha</label>
+        <input type="date" id="rampa-fecha">
+      </div>
+      <div class="form-group">
+        <label>Turno</label>
+        <select id="rampa-turno">
+          <option value="">— Seleccione —</option>
+          <option>AM (06:00–14:00)</option>
+          <option>PM (14:00–22:00)</option>
+          <option>NOC (22:00–06:00)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Categoría</label>
+        <select id="rampa-cat">
+          <option value="">— Seleccione —</option>
+          <option>Condiciones meteorológicas</option>
+          <option>NOTAM / Restricción operacional</option>
+          <option>Falla de infraestructura</option>
+          <option>Personal reducido</option>
+          <option>Coordinación con aerolínea</option>
+          <option>Incidente de seguridad</option>
+          <option>Otro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Supervisor</label>
+        <input type="text" id="rampa-supervisor" placeholder="Nombre del supervisor">
+      </div>
+      <div class="form-group" style="grid-column:1/-1;">
+        <label>Descripción *</label>
+        <textarea id="rampa-desc" rows="3" placeholder="Describa la condición, situación o novedad observada en rampa…"></textarea>
+      </div>
+    </div>
+    <div style="padding:0 16px 16px;display:flex;gap:8px;">
+      <button class="btn btn-primary" onclick="saveRampaObs()">💾 Guardar observación</button>
+      <button class="btn btn-secondary" onclick="clearRampaForm()">Limpiar</button>
+    </div>
+  </div>
+  <!-- Historial observaciones -->
+  <div class="flights-card">
+    <div class="flights-header">
+      <div class="flights-header-title">Historial de observaciones</div>
+      <div style="display:flex;gap:8px;">
+        <input type="date" id="rampa-filter-fecha" onchange="renderRampa()" style="font-size:12px;padding:4px 8px;border:1px solid var(--concrete);border-radius:6px;">
+        <button class="btn btn-export" style="padding:5px 10px;font-size:11px;" onclick="document.getElementById('rampa-filter-fecha').value='';renderRampa()">Ver todo</button>
+      </div>
+    </div>
+    <div id="rampa-list" style="padding:12px 0;"></div>
+  </div>
+</div>
+
+<!-- ══════════════ BACKUP VIEW ══════════════ -->
+<div class="view" id="view-backup">
+  <div class="form-header">
+    <div class="form-title">Backup de Datos</div>
+    <div class="form-subtitle">Exporta e importa todos los registros operacionales. Realiza backup regularmente para evitar pérdida de datos.</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+    <div class="okr-settings-card">
+      <div class="form-section-label">📤 Exportar</div>
+      <p style="font-size:13px;color:var(--ink-light);margin:10px 0 16px;">Descarga todos los registros de vuelos y observaciones de rampa en un archivo JSON. Guárdalo en un lugar seguro.</p>
+      <div id="backup-stats" style="background:var(--runway);border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--ink-light);"></div>
+      <button class="btn btn-primary" onclick="exportBackup()" style="width:100%;">⬇ Descargar backup JSON</button>
+    </div>
+    <div class="okr-settings-card">
+      <div class="form-section-label">📥 Importar</div>
+      <p style="font-size:13px;color:var(--ink-light);margin:10px 0 16px;">Carga un archivo JSON de backup previamente exportado. <strong style="color:var(--red);">Los datos actuales serán reemplazados.</strong></p>
+      <div style="border:2px dashed var(--concrete);border-radius:8px;padding:20px;text-align:center;margin-bottom:16px;cursor:pointer;" id="drop-zone" onclick="document.getElementById('import-file').click()" ondragover="event.preventDefault();this.style.borderColor='var(--gold)'" ondragleave="this.style.borderColor='var(--concrete)'" ondrop="handleFileDrop(event)">
+        <div style="font-size:24px;margin-bottom:6px;">📂</div>
+        <div style="font-size:12px;color:var(--steel);">Haz clic o arrastra aquí el archivo .json</div>
+        <div id="import-filename" style="font-size:11px;color:var(--gold);margin-top:6px;font-weight:600;"></div>
+      </div>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="previewImport(this)">
+      <div id="import-preview" style="display:none;background:var(--runway);border-radius:8px;padding:12px;margin-bottom:12px;font-size:12px;color:var(--ink-light);"></div>
+      <button class="btn btn-primary" id="btn-confirm-import" style="width:100%;display:none;" onclick="confirmImport()">✅ Confirmar importación</button>
+    </div>
+  </div>
+  <div class="okr-settings-card" style="margin-top:16px;">
+    <div class="form-section-label">⚠️ Zona de riesgo</div>
+    <p style="font-size:13px;color:var(--ink-light);margin:10px 0 16px;">Eliminar todos los datos del sistema. Esta acción no se puede deshacer. Exporta un backup antes de proceder.</p>
+    <button class="btn btn-danger" onclick="clearAllData()" style="font-size:12px;">🗑 Eliminar todos los datos</button>
+  </div>
+</div>
+
+<!-- ══════════════ OKR SETTINGS VIEW ══════════════ -->
+<div class="view" id="view-okr-settings">
+  <div class="form-header">
+    <div class="form-title">Configurar Objetivos OKR</div>
+    <div class="form-subtitle">Defina las metas objetivo para comparar contra los KPIs del dashboard.</div>
+  </div>
+  <div class="okr-settings-card">
+    <div class="form-section-label">Metas de Desempeño Operacional</div>
+    <div class="okr-inputs-grid">
+      <div class="okr-input-row">
+        <label>🎯 Tasa máxima de fallas GSE (%)</label>
+        <input type="text" id="okr-gse" placeholder="Ej. 10">
+      </div>
+      <div class="okr-input-row">
+        <label>🎯 Tasa máxima de incidentes (%)</label>
+        <input type="text" id="okr-inc" placeholder="Ej. 5">
+      </div>
+      <div class="okr-input-row">
+        <label>🎯 Vuelos objetivo por día</label>
+        <input type="text" id="okr-vuelos" placeholder="Ej. 20">
+      </div>
+    </div>
+    <div style="margin-top:18px;display:flex;justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="saveOKRs()">💾 Guardar objetivos</button>
+    </div>
+  </div>
+  <div class="okr-settings-card" style="background:var(--sky);border:1px solid var(--sky-mid);">
+    <div style="font-size:13px;font-weight:600;color:var(--sky-accent);margin-bottom:6px;">¿Cómo funcionan los OKR?</div>
+    <div style="font-size:12px;color:var(--ink-light);line-height:1.6;">
+      Los objetivos definidos aquí se comparan en tiempo real con los KPIs del día seleccionado en el dashboard. 
+      Cada OKR muestra una barra de progreso coloreada: <strong style="color:var(--green);">verde</strong> si se cumple el objetivo, 
+      <strong style="color:var(--amber);">amarillo</strong> si está próximo al límite, y <strong style="color:var(--red);">rojo</strong> si no se alcanza.
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<style>
+  .gse-tag {
+    display: inline-block;
+    padding: 4px 10px;
+    background: #FEE2E2;
+    color: #991B1B;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid #FCA5A5;
+    transition: background 0.1s;
+  }
+  .gse-tag:hover { background: #FECACA; }
+
+  .demora-tag {
+    display: inline-block;
+    padding: 4px 10px;
+    background: var(--white);
+    color: #92400E;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid #FCD34D;
+    transition: all 0.1s;
+    user-select: none;
+  }
+  .demora-tag:hover { background: #FEF3C7; }
+  .demora-tag.tag-active {
+    background: var(--amber);
+    color: white;
+    border-color: var(--amber);
+  }
+
+  .filtro-btn {
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--concrete);
+    background: var(--white);
+    color: var(--steel);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.15s;
+  }
+  .filtro-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .filtro-btn.filtro-active { background: var(--cyan); color: white; border-color: var(--cyan); box-shadow: 0 2px 8px rgba(0,180,216,0.35); }
+
+  .edit-mode-banner {
+    background: var(--amber-bg);
+    border: 1px solid #FCD34D;
+    border-radius: var(--radius);
+    padding: 10px 16px;
+    margin: 0 0 16px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #92400E;
+    display: none;
+    align-items: center;
+    gap: 8px;
+  }
+  .edit-mode-banner.show { display: flex; }
+
+  .turno-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--steel);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .turno-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--concrete);
+  }
+  .turno-AM  { color: var(--gold-vivid); }
+  .turno-PM  { color: var(--cyan); }
+  .turno-NOC { color: var(--purple); }
+
+  .fa-card {
+    border: 1px solid var(--concrete);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin: 12px 16px;
+    background: var(--white);
+  }
+  .fa-card:hover { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(0,180,216,0.12); }
+  .fa-card-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px dashed var(--concrete);
+  }
+  .fa-eta-block { display: flex; align-items: baseline; gap: 4px; font-family: 'JetBrains Mono', monospace; }
+  .fa-eta { font-weight: 700; font-size: 15px; color: var(--cyan); }
+  .fa-etd { font-size: 11px; color: var(--steel); }
+  .fa-vuelo { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 13px; color: var(--sky-accent); }
+  .fa-aero { font-weight: 600; color: var(--ink); }
+  .fa-spacer { flex: 1; }
+  .fa-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 24px;
+    font-size: 12px;
+  }
+  .fa-field { display: flex; gap: 6px; }
+  .fa-field-label { color: var(--steel); min-width: 90px; flex-shrink: 0; }
+  .fa-field-value { color: var(--ink-light); }
+  .fa-note {
+    grid-column: 1 / -1;
+    background: var(--runway);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: var(--ink-light);
+    margin-top: 2px;
+  }
+  .fa-note strong { color: var(--ink); font-weight: 600; }
+  .fa-note.warn { background: var(--amber-bg); }
+  .fa-note.danger { background: var(--red-bg); }
+
+  .form-flight-eta {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--cyan);
+    min-width: 50px;
+  }
+  .form-flight-vuelo { font-family: 'JetBrains Mono', monospace; font-weight: 600; min-width: 70px; }
+  .form-flight-aero { flex: 1; color: var(--ink-light); }
+
+  .delay-reason-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .delay-reason-name { font-size: 12px; color: var(--ink); flex: 0 0 220px; }
+  .delay-reason-track { flex: 1; height: 8px; background: var(--concrete); border-radius: 99px; overflow: hidden; }
+  .delay-reason-fill { height: 100%; background: var(--amber); border-radius: 99px; transition: width 0.5s; }
+  .delay-reason-count { font-size: 12px; font-weight: 600; color: var(--ink); min-width: 20px; text-align: right; font-family: 'JetBrains Mono', monospace; }
+</style>
+
+<script>
+// ══ CONFIGURACIÓN API ══════════════════════════════════════
+// Pega aquí la URL de tu Google Apps Script desplegado:
+const API_URL = 'https://script.google.com/macros/s/TU_ID/exec';  // ← REEMPLAZA con tu URL de Apps Script
+// ══════════════════════════════════════════════════════════
+
+// ══ STATE ══
+let currentViewDate = todayStr();
+let formState = { estado: '', gse: '', inc: '', demoras: [] };
+let records = JSON.parse(localStorage.getItem('ades_records') || '{}');
+let okrConfig = JSON.parse(localStorage.getItem('ades_okr') || '{"gse":10,"inc":5,"vuelos":20}');
+let appMode = 'visitor';       // 'visitor' | 'supervisor'
+let supervisorPassword = '';   // se asigna al hacer login
+
+function todayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function formatDateLabel(str) {
+  if (!str) return '';
+  const d = new Date(str + 'T12:00:00');
+  return d.toLocaleDateString('es-SV', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+// ══ API HELPERS ════════════════════════════════════════════
+function showSync(msg) {
+  const el = document.getElementById('sync-indicator');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function hideSync() {
+  const el = document.getElementById('sync-indicator');
+  if (el) el.style.display = 'none';
+}
+
+async function apiGet() {
+  if (!API_URL) return null;
+  try {
+    const res = await fetch(API_URL + '?action=getAll');
+    const data = await res.json();
+    return data.ok ? data : null;
+  } catch { return null; }
+}
+
+async function apiPost(action, record) {
+  if (!API_URL) return { ok: false, error: 'Sin URL de API' };
+  try {
+    const payload = { action, password: supervisorPassword, record };
+    const body    = new URLSearchParams({ data: JSON.stringify(payload) });
+    const res     = await fetch(API_URL, { method: 'POST', body });
+    return await res.json();
+  } catch(e) { return { ok: false, error: e.message }; }
+}
+
+async function syncFromAPI() {
+  if (!API_URL) return;
+  showSync('🔄 Sincronizando…');
+  const data = await apiGet();
+  if (data) {
+    records = data.vuelos || {};
+    localStorage.setItem('ades_records', JSON.stringify(records));
+    if (data.rampa) localStorage.setItem('ades_rampa', JSON.stringify(data.rampa));
+    hideSync();
+  } else {
+    showSync('⚠️ Sin conexión — datos locales');
+    setTimeout(hideSync, 3000);
+  }
+}
+
+// ══ LOGIN ══════════════════════════════════════════════════
+function enterVisitorMode() {
+  appMode = 'visitor';
+  supervisorPassword = '';
+  document.getElementById('login-overlay').style.display = 'none';
+  applyModeUI();
+  init();
+}
+
+async function loginSupervisor() {
+  const pwd = document.getElementById('login-password').value;
+  if (!pwd) { showLoginError(); return; }
+
+  if (API_URL) {
+    document.getElementById('login-sync-status').textContent = 'Verificando contraseña…';
+    // Verify by doing a lightweight post
+    const res = await apiPost('ping', {});
+    if (res.ok === false && res.error === 'Contraseña incorrecta') {
+      showLoginError(); return;
+    }
+  }
+
+  appMode = 'supervisor';
+  supervisorPassword = pwd;
+  document.getElementById('login-overlay').style.display = 'none';
+  applyModeUI();
+  init();
+}
+
+function showLoginError() {
+  const el = document.getElementById('login-error');
+  el.style.display = 'block';
+  document.getElementById('login-sync-status').textContent = '';
+  setTimeout(() => el.style.display = 'none', 3000);
+}
+
+function applyModeUI() {
+  const badge = document.getElementById('mode-badge');
+  badge.style.display = 'block';
+  if (appMode === 'supervisor') {
+    badge.textContent = '🔐 Supervisor';
+    badge.style.background = 'linear-gradient(135deg,#D4920A,#FFCE3D)';
+    badge.style.color = '#0D1B3E';
+  } else {
+    badge.textContent = '👁 Solo lectura';
+    badge.style.background = '#0D2B6B';
+    badge.style.color = '#fff';
+  }
+
+  // Ocultar tabs de edición en modo visitante
+  const allTabs = document.querySelectorAll('.tab-btn');
+  // tabs: 0=dashboard 1=form 2=tendencias 3=reporte 4=rampa 5=backup 6=okr
+  const supervisorOnly = [1, 4, 5, 6]; // form, rampa, backup, okr
+  allTabs.forEach((btn, i) => {
+    btn.style.display = (appMode === 'visitor' && supervisorOnly.includes(i)) ? 'none' : '';
+  });
+}
+
+
+// ══ VIEW SWITCHING ══
+function switchView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-' + v).classList.add('active');
+  const idx = { dashboard: 0, form: 1, tendencias: 2, reporte: 3, rampa: 4, backup: 5, 'okr-settings': 6 }[v];
+  document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  if (v === 'dashboard') renderDashboard();
+  if (v === 'form') renderFormFlightsList();
+  if (v === 'tendencias') renderTendencias();
+  if (v === 'reporte') renderReporteMensual();
+  if (v === 'rampa') renderRampa();
+  if (v === 'okr-settings') loadOKRInputs();
+}
+
+// ══ DATE NAVIGATION ══
+function changeDay(delta) {
+  const d = new Date(currentViewDate + 'T12:00:00');
+  d.setDate(d.getDate() + delta);
+  currentViewDate = d.toISOString().split('T')[0];
+  renderDashboard();
+}
+
+// ══ FORM STATE ══
+function selectEstado(v) {
+  formState.estado = v;
+  document.querySelectorAll('.estado-btn').forEach(b => b.className = 'estado-btn');
+  event.currentTarget.className = 'estado-btn sel-' + v.toLowerCase().replace(' ', '');
+  const needsExtra = ['Cancelado', 'Reprogramado', 'Pernocta'].includes(v);
+  document.getElementById('estado-extra-block').classList.toggle('show', needsExtra);
+  document.getElementById('demora-block').classList.toggle('show', v === 'Demorado');
+}
+
+function toggleDemoraTag(el, val) {
+  const idx = formState.demoras.indexOf(val);
+  if (idx >= 0) {
+    formState.demoras.splice(idx, 1);
+    el.classList.remove('tag-active');
+  } else {
+    formState.demoras.push(val);
+    el.classList.add('tag-active');
+  }
+}
+
+function selectGSE(v) {
+  formState.gse = v;
+  document.getElementById('rb-gse-si').className = 'radio-btn' + (v === 'si' ? ' selected-yes' : '');
+  document.getElementById('rb-gse-no').className = 'radio-btn' + (v === 'no' ? ' selected-no' : '');
+  document.getElementById('gse-block').classList.toggle('show', v === 'si');
+}
+
+function selectINC(v) {
+  formState.inc = v;
+  document.getElementById('rb-inc-si').className = 'radio-btn' + (v === 'si' ? ' selected-yes' : '');
+  document.getElementById('rb-inc-no').className = 'radio-btn' + (v === 'no' ? ' selected-no' : '');
+  document.getElementById('inc-block').classList.toggle('show', v === 'si');
+}
+
+function addGSEQuick(text) {
+  const ta = document.getElementById('f-gse-desc');
+  ta.value = ta.value ? ta.value + '\n' + text : text;
+}
+
+function sortByETA(arr) {
+  return [...arr].sort((a, b) => {
+    const ea = a.eta || '99:99';
+    const eb = b.eta || '99:99';
+    return ea.localeCompare(eb);
+  });
+}
+
+// ══ TURNO HELPER ══
+function getTurno(eta) {
+  if (!eta) return 'NOC';
+  const [h] = eta.split(':').map(Number);
+  if (h >= 6 && h < 14) return 'AM';
+  if (h >= 14 && h < 22) return 'PM';
+  return 'NOC';
+}
+const TURNO_LABELS = { AM: '☀️ Turno AM (06:00–14:00)', PM: '🌤 Turno PM (14:00–22:00)', NOC: '🌙 Turno NOC (22:00–06:00)' };
+
+let activeFiltro = 'todos';
+
+function setFiltro(filtro, btn) {
+  activeFiltro = filtro;
+  document.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('filtro-active'));
+  btn.classList.add('filtro-active');
+  renderFormFlightsList();
+}
+
+function renderFormFlightsList() {
+  const fecha = document.getElementById('f-fecha').value || todayStr();
+  let dayRecords = sortByETA(records[fecha] || []);
+  const countEl = document.getElementById('form-flights-count');
+  countEl.textContent = dayRecords.length > 0 ? `${dayRecords.length} vuelo${dayRecords.length !== 1 ? 's' : ''} · ${formatDateLabel(fecha)}` : '';
+
+  const listEl = document.getElementById('form-flights-list');
+
+  if (dayRecords.length === 0) {
+    listEl.innerHTML = `<div class="empty-state" style="padding:28px 20px;">
+      <div class="empty-state-text" style="font-size:13px;">Aún no hay vuelos registrados para esta fecha.</div>
+    </div>`;
+    return;
+  }
+
+  // Aplicar filtro
+  const filtrados = dayRecords.filter(r => {
+    if (activeFiltro === 'todos') return true;
+    if (activeFiltro === 'gse') return r.gse;
+    if (activeFiltro === 'incidente') return r.incidente;
+    return r.estado === activeFiltro;
+  });
+
+  if (filtrados.length === 0) {
+    listEl.innerHTML = `<div class="empty-state" style="padding:20px;">
+      <div class="empty-state-text" style="font-size:12px;">Ningún vuelo coincide con este filtro.</div>
+    </div>`;
+    return;
+  }
+
+  const estadoBadgeClass = {
+    'En tiempo': 'badge-entiempo', 'Demorado': 'badge-demorado',
+    'Cancelado': 'badge-cancelado', 'Reprogramado': 'badge-reprogramado', 'Pernocta': 'badge-pernocta', 'Origina': 'badge-origina'
+  };
+  const esc = (s) => (s || '').toString().replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  // Agrupar por turno
+  let html = '';
+  let lastTurno = null;
+
+  filtrados.forEach(r => {
+    const turno = getTurno(r.eta);
+    if (turno !== lastTurno) {
+      html += `<div class="turno-divider turno-${turno}">${TURNO_LABELS[turno]}</div>`;
+      lastTurno = turno;
+    }
+
+    const notas = [];
+    if (r.estado === 'Demorado' && (r.demoras?.length || r.demoraOtro)) {
+      const motivos = [...(r.demoras || []), ...(r.demoraOtro ? [r.demoraOtro] : [])].join(', ');
+      notas.push(`<div class="fa-note warn"><strong>Motivo de demora:</strong> ${esc(motivos)}</div>`);
+    }
+    if (['Cancelado','Reprogramado','Pernocta'].includes(r.estado) && r.estadoObs) {
+      notas.push(`<div class="fa-note warn"><strong>Detalle de ${esc(r.estado.toLowerCase())}:</strong> ${esc(r.estadoObs)}</div>`);
+    }
+    if (r.gse) notas.push(`<div class="fa-note danger"><strong>⚠️ Falla GSE:</strong> ${esc(r.gseDesc) || 'Sin descripción'}</div>`);
+    if (r.incidente) notas.push(`<div class="fa-note danger"><strong>🚨 Incidente (${esc(r.incTipo) || 'sin tipo'}):</strong> ${esc(r.incDesc) || 'Sin descripción'}</div>`);
+    if (r.mejoras) notas.push(`<div class="fa-note"><strong>Oportunidad de mejora:</strong> ${esc(r.mejoras)}</div>`);
+    if (r.observaciones) notas.push(`<div class="fa-note"><strong>Observaciones:</strong> ${esc(r.observaciones)}</div>`);
+
+    html += `
+    <div class="fa-card">
+      <div class="fa-card-top">
+        <div class="fa-eta-block">
+          <span class="fa-eta">${r.eta || '–:––'}</span>
+          ${r.etd ? `<span class="fa-etd">→ ${r.etd}</span>` : ''}
+        </div>
+        <span class="fa-vuelo">${esc(r.vuelo)}</span>
+        <span class="fa-aero">${esc(r.aerolinea)}</span>
+        <div class="fa-spacer"></div>
+        <span class="badge ${estadoBadgeClass[r.estado] || ''}">${esc(r.estado)}</span>
+        ${r.gse ? '<span class="icon-flag">⚠️ GSE</span>' : ''}
+        ${r.incidente ? '<span class="icon-flag">🚨 INC</span>' : ''}
+        <button class="action-btn" title="Editar" onclick="editRecord('${fecha}', ${r.id})" style="margin-left:4px;">✏️</button>
+        <button class="action-btn" title="Eliminar" onclick="deleteRecord('${fecha}', ${r.id})">🗑</button>
+      </div>
+      <div class="fa-grid">
+        <div class="fa-field"><span class="fa-field-label">Supervisor</span><span class="fa-field-value">${esc(r.supervisor) || '–'}</span></div>
+        <div class="fa-field"><span class="fa-field-label">Tipo de operación</span><span class="fa-field-value">${esc(r.tipoOp) || '–'}</span></div>
+        ${(r.eta || r.ata) ? `<div class="fa-field" style="grid-column:1/-1;">
+          <span class="fa-field-label">Llegada ETA/ATA</span>
+          <span class="fa-field-value">${r.eta || '–'}
+            ${r.ata ? (() => { const diff = calcTimeDiff(r.eta, r.ata); return `→ <strong>${r.ata}</strong> <span style="color:${diff > 0 ? 'var(--red)' : diff < 0 ? 'var(--green)' : 'var(--steel)'};font-size:10px;">${diff > 0 ? '+' : ''}${diff !== null ? diff + ' min' : ''}</span>`; })() : ''}
+          </span>
+        </div>` : ''}
+        ${(r.etd || r.atd) ? `<div class="fa-field" style="grid-column:1/-1;">
+          <span class="fa-field-label">Salida ETD/ATD</span>
+          <span class="fa-field-value">${r.etd || '–'}
+            ${r.atd ? (() => { const diff = calcTimeDiff(r.etd, r.atd); return `→ <strong>${r.atd}</strong> <span style="color:${diff > 0 ? 'var(--red)' : diff < 0 ? 'var(--green)' : 'var(--steel)'};font-size:10px;">${diff > 0 ? '+' : ''}${diff !== null ? diff + ' min' : ''}</span>`; })() : ''}
+          </span>
+        </div>` : ''}
+        ${notas.join('')}
+      </div>
+    </div>`;
+  });
+
+  listEl.innerHTML = html;
+}
+
+
+// ══ EXPORT — VUELOS ATENDIDOS (imagen) ══
+async function exportFlightsAttendedPNG() {
+  const el = document.getElementById('flights-attended-card');
+  const btns = el.querySelectorAll('button');
+  showToast('Generando imagen…', '');
+  try {
+    btns.forEach(b => b.style.visibility = 'hidden');
+    const canvas = await html2canvas(el, { backgroundColor: '#FFFFFF', scale: 2, useCORS: true, logging: false });
+    btns.forEach(b => b.style.visibility = 'visible');
+    const fecha = document.getElementById('f-fecha').value || todayStr();
+    const link = document.createElement('a');
+    link.download = `ADES_Vuelos_Atendidos_${fecha}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('Imagen exportada ✓', 'success');
+  } catch (e) {
+    btns.forEach(b => b.style.visibility = 'visible');
+    showToast('Error al exportar imagen', 'error');
+  }
+}
+
+// ══ EXPORT — RESUMEN DIARIO PDF ══
+async function exportDiarioResumenPDF() {
+  const fecha = document.getElementById('f-fecha').value || todayStr();
+  const dayRecords = sortByETA(records[fecha] || []);
+  if (dayRecords.length === 0) { showToast('No hay vuelos registrados para generar el PDF', 'error'); return; }
+  showToast('Generando PDF…', '');
+  try {
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+    const W = 210, margin = 14;
+    const estadoBadgeColor = {
+      'En tiempo': [16,185,129], 'Demorado': [245,158,11], 'Cancelado': [239,68,68],
+      'Reprogramado': [139,92,246], 'Pernocta': [180,134,11], 'Origina': [29,78,216]
+    };
+
+    // Header
+    pdf.setFillColor(15, 44, 89);
+    pdf.rect(0, 0, W, 22, 'F');
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(13);
+    pdf.setTextColor(255,255,255);
+    pdf.text('AERODESPACHOS DE EL SALVADOR · ADESSAL', margin, 10);
+    pdf.setFontSize(9);
+    pdf.setFont('helvetica', 'normal');
+    pdf.text('Resumen Diario de Operaciones — ' + formatDateLabel(fecha), margin, 17);
+    pdf.setTextColor(184, 134, 11);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text('SAL / MSLP', W - margin, 10, { align: 'right' });
+    pdf.setTextColor(200,200,200);
+    pdf.setFontSize(8);
+    pdf.setFont('helvetica', 'normal');
+    pdf.text('Generado: ' + new Date().toLocaleString('es-SV'), W - margin, 17, { align: 'right' });
+
+    // KPI summary bar
+    const total = dayRecords.length;
+    const enTiempo = dayRecords.filter(r => r.estado === 'En tiempo').length;
+    const demorados = dayRecords.filter(r => r.estado === 'Demorado').length;
+    const cancelados = dayRecords.filter(r => r.estado === 'Cancelado').length;
+    const gseCount = dayRecords.filter(r => r.gse).length;
+    const incCount = dayRecords.filter(r => r.incidente).length;
+    const otp = total > 0 ? Math.round((enTiempo / total) * 100) : 0;
+
+    let y = 29;
+    const kpis = [
+      { label: 'Vuelos atendidos', value: total },
+      { label: 'OTP', value: otp + '%' },
+      { label: 'En tiempo', value: enTiempo },
+      { label: 'Demorados', value: demorados },
+      { label: 'Cancelados', value: cancelados },
+      { label: 'Fallas GSE', value: gseCount },
+      { label: 'Incidentes', value: incCount },
+    ];
+    const kpiW = (W - margin * 2) / kpis.length;
+    kpis.forEach((k, i) => {
+      const x = margin + i * kpiW;
+      pdf.setFillColor(244,242,236);
+      pdf.roundedRect(x + 1, y, kpiW - 2, 16, 2, 2, 'F');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(11);
+      pdf.setTextColor(15,44,89);
+      pdf.text(String(k.value), x + kpiW / 2, y + 8, { align: 'center' });
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(138,132,117);
+      pdf.text(k.label, x + kpiW / 2, y + 13, { align: 'center' });
+    });
+
+    y += 22;
+
+    // Table header
+    const cols = [
+      { label: 'ETA', w: 14 }, { label: 'ETD', w: 14 }, { label: 'Vuelo', w: 20 },
+      { label: 'Aerolínea', w: 26 }, { label: 'Turno', w: 14 }, { label: 'Estado', w: 24 },
+      { label: 'GSE', w: 10 }, { label: 'INC', w: 10 }, { label: 'Supervisor', w: 36 }, { label: 'Tipo Op.', w: 24 }
+    ];
+
+    pdf.setFillColor(15, 44, 89);
+    pdf.rect(margin, y, W - margin * 2, 8, 'F');
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(7);
+    pdf.setTextColor(255,255,255);
+    let cx = margin + 2;
+    cols.forEach(c => { pdf.text(c.label, cx, y + 5.5); cx += c.w; });
+
+    y += 8;
+    let rowAlt = false;
+    dayRecords.forEach(r => {
+      if (y > 270) { pdf.addPage(); y = 14; }
+      const rc1 = rowAlt ? [250,243,223] : [255,255,255]; pdf.setFillColor(...rc1);
+      pdf.rect(margin, y, W - margin * 2, 9, 'F');
+      rowAlt = !rowAlt;
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(7.5);
+      pdf.setTextColor(30,35,48);
+      cx = margin + 2;
+      const row = [
+        r.eta || '–', r.etd || '–', r.vuelo,
+        r.aerolinea, getTurno(r.eta), r.estado,
+        r.gse ? 'Sí' : 'No', r.incidente ? 'Sí' : 'No',
+        r.supervisor || '–', r.tipoOp || '–'
+      ];
+      const statusColor = estadoBadgeColor[r.estado];
+      cols.forEach((c, i) => {
+        if (i === 5 && statusColor) {
+          pdf.setTextColor(...statusColor);
+          pdf.setFont('helvetica', 'bold');
+        } else if (i === 6 && r.gse) {
+          pdf.setTextColor(245,158,11);
+          pdf.setFont('helvetica', 'bold');
+        } else if (i === 7 && r.incidente) {
+          pdf.setTextColor(239,68,68);
+          pdf.setFont('helvetica', 'bold');
+        } else {
+          pdf.setTextColor(30,35,48);
+          pdf.setFont('helvetica', 'normal');
+        }
+        pdf.text(String(row[i] || '').substring(0, Math.floor(c.w / 1.6)), cx, y + 6);
+        cx += c.w;
+      });
+
+      // Sub-detail line for notes
+      const notes = [];
+      if (r.gse && r.gseDesc) notes.push(`GSE: ${r.gseDesc}`);
+      if (r.incidente && r.incDesc) notes.push(`INC: ${r.incDesc}`);
+      if (r.estado === 'Demorado' && (r.demoras?.length || r.demoraOtro)) {
+        notes.push(`Demora: ${[...(r.demoras||[]),r.demoraOtro||''].filter(Boolean).join(', ')}`);
+      }
+      if (r.observaciones) notes.push(`Obs: ${r.observaciones}`);
+      if (notes.length) {
+        y += 9;
+        if (y > 270) { pdf.addPage(); y = 14; }
+        const rc2 = rowAlt ? [250,243,223] : [255,255,255]; pdf.setFillColor(...rc2);
+        pdf.rect(margin, y, W - margin * 2, 6, 'F');
+        pdf.setFont('helvetica', 'italic');
+        pdf.setFontSize(6.5);
+        pdf.setTextColor(74,69,56);
+        const noteText = notes.join('  |  ');
+        pdf.text(noteText.substring(0, 130), margin + 4, y + 4.5);
+        y += 6;
+      } else {
+        y += 9;
+      }
+
+      // bottom row border
+      pdf.setDrawColor(228,224,212);
+      pdf.line(margin, y, W - margin, y);
+    });
+
+    // Footer
+    pdf.setFont('helvetica', 'italic');
+    pdf.setFontSize(7);
+    pdf.setTextColor(138,132,117);
+    pdf.text('ADESSAL · Aeropuerto Internacional Óscar Arnulfo Romero y Galdámez (SAL/MSLP) · Documento interno', W / 2, 292, { align: 'center' });
+
+    pdf.save(`ADES_Resumen_Diario_${fecha}.pdf`);
+    showToast('PDF generado correctamente ✓', 'success');
+  } catch(e) {
+    console.error(e);
+    showToast('Error al generar PDF', 'error');
+  }
+}
+
+// ══ EDIT RECORD ══
+let editingId = null;
+let editingFecha = null;
+
+function editRecord(fecha, id) {
+  id = Number(id);
+  const dayRecs = records[fecha] || [];
+  const r = dayRecs.find(rec => Number(rec.id) === id);
+  if (!r) { showToast('Registro no encontrado', 'error'); return; }
+
+  editingId = id;
+  editingFecha = fecha;
+
+  // Switch to form tab
+  switchView('form');
+
+  // Fill all fields
+  document.getElementById('f-fecha').value = r.fecha;
+  document.getElementById('f-aerolinea').value = r.aerolinea;
+  document.getElementById('f-vuelo').value = r.vuelo;
+  document.getElementById('f-hora-llegada').value = r.eta || '';
+  document.getElementById('f-hora-salida').value = r.etd || '';
+  document.getElementById('f-estado-obs').value = r.estadoObs || '';
+  document.getElementById('f-demora-otro').value = r.demoraOtro || '';
+  document.getElementById('f-gse-desc').value = r.gseDesc || '';
+  document.getElementById('f-inc-tipo').value = r.incTipo || '';
+  document.getElementById('f-inc-desc').value = r.incDesc || '';
+  document.getElementById('f-supervisor').value = r.supervisor || '';
+  document.getElementById('f-tipo-op').value = r.tipoOp || '';
+  document.getElementById('f-mejoras').value = r.mejoras || '';
+  document.getElementById('f-obs').value = r.observaciones || '';
+
+  // Restore estado
+  formState.estado = r.estado;
+  document.querySelectorAll('.estado-btn').forEach(b => {
+    b.className = 'estado-btn' + (b.textContent.includes(r.estado) ? (r.estado === 'En tiempo' ? ' sel-entiempo' : r.estado === 'Demorado' ? ' sel-demorado' : r.estado === 'Cancelado' ? ' sel-cancelado' : r.estado === 'Reprogramado' ? ' sel-reprogramado' : r.estado === 'Pernocta' ? ' sel-pernocta' : ' sel-origina') : '');
+  });
+  if (['Cancelado','Reprogramado','Pernocta'].includes(r.estado)) document.getElementById('estado-extra-block').classList.add('show');
+  if (r.estado === 'Demorado') document.getElementById('demora-block').classList.add('show');
+
+  // Demora tags
+  formState.demoras = [...(r.demoras || [])];
+  document.querySelectorAll('.demora-tag').forEach(b => {
+    b.classList.toggle('tag-active', formState.demoras.includes(b.textContent.trim()));
+  });
+
+  // GSE
+  formState.gse = r.gse ? 'si' : 'no';
+  document.getElementById('rb-gse-si').className = 'radio-btn' + (r.gse ? ' selected-yes' : '');
+  document.getElementById('rb-gse-no').className = 'radio-btn' + (!r.gse ? ' selected-no' : '');
+  document.getElementById('gse-block').classList.toggle('show', r.gse);
+
+  // INC
+  formState.inc = r.incidente ? 'si' : 'no';
+  document.getElementById('rb-inc-si').className = 'radio-btn' + (r.incidente ? ' selected-yes' : '');
+  document.getElementById('rb-inc-no').className = 'radio-btn' + (!r.incidente ? ' selected-no' : '');
+  document.getElementById('inc-block').classList.toggle('show', r.incidente);
+
+  // UI edit mode
+  document.getElementById('edit-mode-banner').classList.add('show');
+  document.getElementById('edit-mode-vuelo').textContent = r.vuelo;
+  document.getElementById('btn-save-record').textContent = '💾 Actualizar registro';
+  document.getElementById('btn-cancel-edit').style.display = 'inline-flex';
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelEdit() {
+  editingId = null;
+  editingFecha = null;
+  clearForm();
+  document.getElementById('edit-mode-banner').classList.remove('show');
+  document.getElementById('btn-save-record').textContent = '✈️ Guardar registro';
+  document.getElementById('btn-cancel-edit').style.display = 'none';
+}
+
+
+// ══ SAVE / UPDATE RECORD ══
+async function saveFlightRecord() {
+  const fecha      = document.getElementById('f-fecha').value;
+  const aerolinea  = document.getElementById('f-aerolinea').value.trim();
+  const vuelo      = document.getElementById('f-vuelo').value.trim().toUpperCase();
+  const supervisor = document.getElementById('f-supervisor').value;
+
+  if (!fecha || !aerolinea || !vuelo || !formState.estado || !supervisor) {
+    showToast('Complete los campos obligatorios (*)', 'error'); return;
+  }
+  if (formState.gse === '' || formState.inc === '') {
+    showToast('Indique si hubo falla GSE e incidente', 'error'); return;
+  }
+
+  if (!editingId) {
+    const existing = (records[fecha] || []).find(r => r.vuelo === vuelo);
+    if (existing) {
+      if (!confirm(`⚠️ El vuelo ${vuelo} ya fue registrado hoy (${existing.aerolinea} · ${existing.estado}).\n\n¿Deseas registrarlo de todas formas?`)) return;
+    }
+  }
+
+  const record = {
+    id: editingId || Date.now(),
+    fecha, aerolinea, vuelo,
+    eta: document.getElementById('f-hora-llegada').value,
+    etd: document.getElementById('f-hora-salida').value,
+    estado: formState.estado,
+    estadoObs: document.getElementById('f-estado-obs').value.trim(),
+    demoras: [...formState.demoras],
+    demoraOtro: document.getElementById('f-demora-otro').value.trim(),
+    gse: formState.gse === 'si',
+    gseDesc: document.getElementById('f-gse-desc').value.trim(),
+    incidente: formState.inc === 'si',
+    incTipo: document.getElementById('f-inc-tipo').value,
+    incDesc: document.getElementById('f-inc-desc').value.trim(),
+    supervisor,
+    tipoOp: document.getElementById('f-tipo-op').value,
+    mejoras: document.getElementById('f-mejoras').value.trim(),
+    observaciones: document.getElementById('f-obs').value.trim(),
+  };
+
+  const isEdit = !!(editingId && editingFecha);
+  const action = isEdit ? 'updateVuelo' : 'saveVuelo';
+  const oldFecha = editingFecha;
+
+  // Actualizar local inmediatamente
+  if (isEdit) {
+    records[oldFecha] = (records[oldFecha] || []).filter(r => Number(r.id) !== Number(editingId));
+    if (records[oldFecha] && !records[oldFecha].length) delete records[oldFecha];
+  }
+  if (!records[fecha]) records[fecha] = [];
+  records[fecha].push(record);
+  localStorage.setItem('ades_records', JSON.stringify(records));
+
+  showToast(isEdit ? `Vuelo ${vuelo} actualizado ✓` : `Vuelo ${vuelo} registrado ✓`, 'success');
+  if (isEdit) cancelEdit(); else clearForm();
+  currentViewDate = fecha;
+  renderFormFlightsList();
+  renderDashboard();
+
+  // Sync en background
+  if (API_URL) {
+    showSync('☁️ Guardando en la nube…');
+    const res = await apiPost(action, record);
+    res.ok ? hideSync() : showSync('⚠️ Error al guardar en nube');
+    setTimeout(hideSync, 3000);
+  }
+}
+
+function clearForm() {
+  ['f-fecha','f-aerolinea','f-vuelo','f-hora-llegada','f-hora-salida','f-estado-obs',
+   'f-demora-otro','f-gse-desc','f-inc-tipo','f-inc-desc','f-supervisor','f-tipo-op','f-mejoras','f-obs'
+  ].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+  formState = { estado: '', gse: '', inc: '', demoras: [] };
+  editingId = null;
+  editingFecha = null;
+  document.querySelectorAll('.estado-btn').forEach(b => b.className = 'estado-btn');
+  document.querySelectorAll('.demora-tag').forEach(b => b.classList.remove('tag-active'));
+  document.getElementById('rb-gse-si').className = 'radio-btn';
+  document.getElementById('rb-gse-no').className = 'radio-btn';
+  document.getElementById('rb-inc-si').className = 'radio-btn';
+  document.getElementById('rb-inc-no').className = 'radio-btn';
+  document.getElementById('gse-block').classList.remove('show');
+  document.getElementById('inc-block').classList.remove('show');
+  document.getElementById('estado-extra-block').classList.remove('show');
+  document.getElementById('demora-block').classList.remove('show');
+  document.getElementById('edit-mode-banner').classList.remove('show');
+  document.getElementById('btn-save-record').textContent = '✈️ Guardar registro';
+  document.getElementById('btn-cancel-edit').style.display = 'none';
+  document.getElementById('f-fecha').value = todayStr();
+}
+
+// ══ DELETE RECORD ══
+async function deleteRecord(fecha, id) {
+  id = Number(id);
+  if (!confirm('¿Eliminar este registro?')) return;
+  records[fecha] = (records[fecha] || []).filter(r => Number(r.id) !== id);
+  if (records[fecha] && records[fecha].length === 0) delete records[fecha];
+  localStorage.setItem('ades_records', JSON.stringify(records));
+  renderDashboard();
+  renderFormFlightsList();
+  showToast('Registro eliminado', '');
+  if (API_URL) {
+    showSync('☁️ Sincronizando…');
+    const res = await apiPost('deleteVuelo', { fecha, id });
+    res.ok ? hideSync() : showSync('⚠️ Error al eliminar en nube');
+    setTimeout(hideSync, 3000);
+  }
+}
+
+// ══ DASHBOARD ══
+function renderDashboard() {
+  const dateStr = currentViewDate;
+  document.getElementById('nav-date-label').textContent = formatDateLabel(dateStr);
+
+  const dayRecords = sortByETA(records[dateStr] || []);
+  const total = dayRecords.length;
+  const enTiempo = dayRecords.filter(r => r.estado === 'En tiempo').length;
+  const demorados = dayRecords.filter(r => r.estado === 'Demorado').length;
+  const cancelados = dayRecords.filter(r => r.estado === 'Cancelado').length;
+  const reprogramados = dayRecords.filter(r => r.estado === 'Reprogramado').length;
+  const pernoctas = dayRecords.filter(r => r.estado === 'Pernocta').length;
+  const originas = dayRecords.filter(r => r.estado === 'Origina').length;
+  const gseCount = dayRecords.filter(r => r.gse).length;
+  const incCount = dayRecords.filter(r => r.incidente).length;
+  const otp = total > 0 ? Math.round((enTiempo / total) * 100) : null;
+  const gsePct = total > 0 ? Math.round((gseCount / total) * 100) : 0;
+  const incPct = total > 0 ? Math.round((incCount / total) * 100) : 0;
+
+  // KPIs
+  document.getElementById('kpi-total').textContent = total;
+  document.getElementById('kpi-am-pm').textContent = total > 0 ? `${total} registrado${total !== 1 ? 's' : ''} hoy` : 'Sin registros';
+  document.getElementById('kpi-otp').textContent = otp !== null ? otp + '%' : '–';
+  document.getElementById('kpi-gse').textContent = gseCount;
+  document.getElementById('kpi-gse-pct').textContent = gsePct + '% de vuelos';
+  document.getElementById('kpi-inc').textContent = incCount;
+  document.getElementById('kpi-inc-pct').textContent = incPct + '% de vuelos';
+  document.getElementById('kpi-delays').textContent = demorados + cancelados;
+
+  const otpBadge = document.getElementById('kpi-otp-badge');
+  if (otp !== null) {
+    otpBadge.textContent = otp >= 90 ? '▲ Buen desempeño' : '▼ Atención requerida';
+    otpBadge.className = 'kpi-badge ' + (otp >= 90 ? 'badge-ok' : 'badge-alert');
+  } else { otpBadge.textContent = ''; }
+
+  const gseBadge = document.getElementById('kpi-gse-badge');
+  gseBadge.textContent = gsePct <= okrConfig.gse ? '✓ Dentro del límite' : '⚠ Excede límite';
+  gseBadge.className = 'kpi-badge ' + (gsePct <= okrConfig.gse ? 'badge-ok' : 'badge-alert');
+
+  const incBadge = document.getElementById('kpi-inc-badge');
+  incBadge.textContent = incPct <= okrConfig.inc ? '✓ Dentro del límite' : '⚠ Excede límite';
+  incBadge.className = 'kpi-badge ' + (incPct <= okrConfig.inc ? 'badge-ok' : 'badge-alert');
+
+  // OKR grid (sin OTP)
+  const okrData = [
+    {
+      name: 'Tasa de Fallas GSE',
+      target: `Límite: ≤ ${okrConfig.gse}%`,
+      actual: gsePct,
+      targetVal: okrConfig.gse,
+      display: gsePct + '%',
+      higherIsBetter: false,
+      unit: '%'
+    },
+    {
+      name: 'Tasa de Incidentes',
+      target: `Límite: ≤ ${okrConfig.inc}%`,
+      actual: incPct,
+      targetVal: okrConfig.inc,
+      display: incPct + '%',
+      higherIsBetter: false,
+      unit: '%'
+    },
+    {
+      name: 'Vuelos Atendidos en el Día',
+      target: `Meta: ≥ ${okrConfig.vuelos} vuelos`,
+      actual: total,
+      targetVal: okrConfig.vuelos,
+      display: total + ' vuelos',
+      higherIsBetter: true,
+      unit: ''
+    }
+  ];
+
+  document.getElementById('okr-grid').innerHTML = okrData.map(o => {
+    const isOk = o.actual === null ? null : (o.higherIsBetter ? o.actual >= o.targetVal : o.actual <= o.targetVal);
+    const barPct = o.actual === null ? 0 : Math.min(100, o.higherIsBetter
+      ? Math.round((o.actual / o.targetVal) * 100)
+      : o.targetVal > 0 ? Math.round((1 - o.actual / o.targetVal) * 100) : 100
+    );
+    const barColor = isOk === null ? '#94A3B8' : isOk ? '#10B981' : (o.higherIsBetter ? '#EF4444' : '#EF4444');
+    const statusLabel = isOk === null ? 'Sin datos' : isOk ? '✓ Objetivo cumplido' : '✗ No alcanzado';
+    const statusColor = isOk === null ? 'var(--steel)' : isOk ? 'var(--green)' : 'var(--red)';
+    return `<div class="okr-card">
+      <div class="okr-header">
+        <div>
+          <div class="okr-name">${o.name}</div>
+          <div class="okr-target">${o.target}</div>
+        </div>
+        <div class="okr-pct" style="color:${barColor}">${o.display}</div>
+      </div>
+      <div class="okr-bar-track"><div class="okr-bar-fill" style="width:${barPct}%;background:${barColor}"></div></div>
+      <div class="okr-meta">
+        <div class="okr-actual">Actual: ${o.display}</div>
+        <div class="okr-status-label" style="color:${statusColor}">${statusLabel}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // ── Estado de Vuelos: horizontal bar chart ──
+  const estadoConfig = [
+    { label: 'En tiempo',    count: enTiempo,      color: '#10B981' },
+    { label: 'Demorado',     count: demorados,     color: '#F59E0B' },
+    { label: 'Cancelado',    count: cancelados,    color: '#EF4444' },
+    { label: 'Reprogramado', count: reprogramados, color: '#8B5CF6' },
+    { label: 'Pernocta',     count: pernoctas,     color: '#4A90C4' },
+    { label: 'Origina',      count: originas,      color: '#1D4ED8' },
+  ].filter(e => e.count > 0);
+
+  const estadoChartEl = document.getElementById('estado-chart');
+  if (total === 0) {
+    estadoChartEl.innerHTML = '<div style="font-size:12px;color:var(--steel);padding:12px 0;">Sin registros para esta fecha</div>';
+  } else {
+    const maxE = Math.max(...estadoConfig.map(e => e.count), 1);
+    estadoChartEl.innerHTML = estadoConfig.map(e => {
+      const pct = Math.round((e.count / total) * 100);
+      const barW = Math.max(Math.round((e.count / maxE) * 100), 4);
+      return '<div class="estado-bar-row">' +
+        '<div class="estado-bar-label">' +
+          '<span class="estado-bar-dot" style="background:' + e.color + '"></span>' +
+          e.label +
+        '</div>' +
+        '<div class="estado-bar-track">' +
+          '<div class="estado-bar-fill" style="width:' + barW + '%;background:' + e.color + ';">' +
+            '<span class="estado-bar-inner-label">' + e.count + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="estado-bar-pct">' + pct + '%</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  // ── Aerolínea con más operaciones ──
+  const aeroMap = {};
+  dayRecords.forEach(r => { if (r.aerolinea) aeroMap[r.aerolinea] = (aeroMap[r.aerolinea] || 0) + 1; });
+  const aeroEntries = Object.entries(aeroMap).sort((a, b) => b[1] - a[1]);
+  const topAeroEl = document.getElementById('top-aerolinea-content');
+  if (aeroEntries.length === 0) {
+    topAeroEl.innerHTML = '<div style="font-size:12px;color:var(--steel);">Sin datos</div>';
+  } else {
+    const [topName, topCnt] = aeroEntries[0];
+    const maxA = topCnt;
+    const miniRows = aeroEntries.slice(1, 5).map(function(e) {
+      return '<div class="top-aero-mini-row">' +
+        '<span style="font-size:11px;color:var(--ink-light);min-width:80px;">' + e[0] + '</span>' +
+        '<div class="top-aero-mini-bar-track"><div class="top-aero-mini-bar-fill" style="width:' + Math.round(e[1]/maxA*100) + '%"></div></div>' +
+        '<span style="font-size:11px;font-weight:600;color:var(--ink);font-family:JetBrains Mono,monospace;min-width:20px;text-align:right;">' + e[1] + '</span>' +
+      '</div>';
+    }).join('');
+    topAeroEl.innerHTML =
+      '<div class="top-aero-name">' + topName + '</div>' +
+      '<div class="top-aero-count">' + topCnt + ' operaci\u00f3n' + (topCnt !== 1 ? 'es' : '') + ' hoy</div>' +
+      (aeroEntries.length > 1 ? '<div class="top-aero-mini-list">' + miniRows + '</div>' : '');
+  }
+
+  // ── Supervisores ──
+  const leaderMap = {};
+  dayRecords.forEach(r => { leaderMap[r.supervisor] = (leaderMap[r.supervisor] || 0) + 1; });
+  const maxL = Math.max(...Object.values(leaderMap), 1);
+  const leaderEl = document.getElementById('leader-list');
+  if (Object.keys(leaderMap).length === 0) {
+    leaderEl.innerHTML = '<div style="font-size:12px;color:var(--steel);">Sin datos para esta fecha</div>';
+  } else {
+    leaderEl.innerHTML = Object.entries(leaderMap).sort((a, b) => b[1] - a[1]).map(function(e) {
+      var name = e[0], cnt = e[1];
+      return '<div class="leader-row">' +
+        '<div class="leader-name">' + name + '</div>' +
+        '<div class="leader-bar-track"><div class="leader-bar-fill" style="width:' + Math.round(cnt/maxL*100) + '%"></div></div>' +
+        '<div class="leader-count">' + cnt + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  // Flights table
+  const tableBody = document.getElementById('flights-table-body');
+  document.getElementById('flights-table-title').textContent = `Detalle de vuelos · ${formatDateLabel(dateStr)}`;
+  document.getElementById('flights-count-label').textContent = total > 0 ? `${total} registro${total !== 1 ? 's' : ''}` : '';
+
+  if (total === 0) {
+    tableBody.innerHTML = `<div class="empty-state">
+      <div class="empty-state-icon">✈️</div>
+      <div class="empty-state-text">No hay vuelos registrados para esta fecha.<br>Use <strong>Registrar Vuelo</strong> para agregar el primero.</div>
+    </div>`;
+    return;
+  }
+
+  const estadoBadgeClass = {
+    'En tiempo': 'badge-entiempo', 'Demorado': 'badge-demorado',
+    'Cancelado': 'badge-cancelado', 'Reprogramado': 'badge-reprogramado', 'Pernocta': 'badge-pernocta', 'Origina': 'badge-origina'
+  };
+
+  tableBody.innerHTML = `<table>
+    <thead>
+      <tr>
+        <th>ETA</th>
+        <th>Vuelo</th>
+        <th>Aerolínea</th>
+        <th>ETD</th>
+        <th>Estado</th>
+        <th>GSE</th>
+        <th>Incidente</th>
+        <th>Supervisor</th>
+        <th>Tipo</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      ${dayRecords.map(r => `<tr>
+        <td class="flight-no">${r.eta || '–:––'}</td>
+        <td><span class="flight-no">${r.vuelo}</span></td>
+        <td>${r.aerolinea}</td>
+        <td class="flight-no" style="color:var(--steel);">${r.etd || '–:––'}</td>
+        <td><span class="badge ${estadoBadgeClass[r.estado] || ''}">${r.estado}</span></td>
+        <td>${r.gse ? `<span class="icon-flag" title="${r.gseDesc}">⚠️ Falla</span>` : '<span class="icon-ok">✓</span>'}</td>
+        <td>${r.incidente ? `<span class="icon-flag" title="${r.incDesc}">🚨 Sí</span>` : '<span class="icon-ok">✓</span>'}</td>
+        <td style="font-size:11px;">${r.supervisor}</td>
+        <td style="font-size:11px;color:var(--steel);">${r.tipoOp || '–'}</td>
+        <td><button class="action-btn" title="Eliminar" onclick="deleteRecord('${dateStr}', ${r.id})">🗑</button></td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+
+  // Motivos de demora con aerolínea
+  const delayReasonMap = {};
+  dayRecords.forEach(r => {
+    if (r.estado === 'Demorado') {
+      (r.demoras || []).forEach(d => {
+        if (!delayReasonMap[d]) delayReasonMap[d] = { count: 0, aerolineas: [] };
+        delayReasonMap[d].count++;
+        if (r.aerolinea && !delayReasonMap[d].aerolineas.includes(r.aerolinea))
+          delayReasonMap[d].aerolineas.push(r.aerolinea);
+      });
+      if (r.demoraOtro) {
+        if (!delayReasonMap[r.demoraOtro]) delayReasonMap[r.demoraOtro] = { count: 0, aerolineas: [] };
+        delayReasonMap[r.demoraOtro].count++;
+        if (r.aerolinea && !delayReasonMap[r.demoraOtro].aerolineas.includes(r.aerolinea))
+          delayReasonMap[r.demoraOtro].aerolineas.push(r.aerolinea);
+      }
+    }
+  });
+  const delayEl = document.getElementById('delay-reasons-list');
+  const delayEntries = Object.entries(delayReasonMap).sort((a, b) => b[1].count - a[1].count);
+  if (delayEntries.length === 0) {
+    delayEl.innerHTML = '<div style="font-size:12px;color:var(--steel);">Sin demoras registradas para esta fecha</div>';
+  } else {
+    const maxD = Math.max(...delayEntries.map(e => e[1].count), 1);
+    delayEl.innerHTML = delayEntries.map(([reason, data]) => {
+      const aeroTags = data.aerolineas.map(a =>
+        `<span class="delay-aero-tag">${a}</span>`
+      ).join('');
+      return `<div class="delay-reason-row">
+        <div style="flex:1;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:${data.aerolineas.length ? 4 : 0}px;">
+            <div class="delay-reason-name" style="flex:1;">${reason}</div>
+            <div class="delay-reason-track"><div class="delay-reason-fill" style="width:${Math.round(data.count/maxD*100)}%"></div></div>
+            <div class="delay-reason-count">${data.count}</div>
+          </div>
+          ${data.aerolineas.length ? `<div class="delay-aero-tags">${aeroTags}</div>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ══ OKR ══
+function loadOKRInputs() {
+  document.getElementById('okr-gse').value = okrConfig.gse;
+  document.getElementById('okr-inc').value = okrConfig.inc;
+  document.getElementById('okr-vuelos').value = okrConfig.vuelos;
+}
+
+function saveOKRs() {
+  okrConfig = {
+    gse: parseFloat(document.getElementById('okr-gse').value) || 10,
+    inc: parseFloat(document.getElementById('okr-inc').value) || 5,
+    vuelos: parseInt(document.getElementById('okr-vuelos').value) || 20,
+  };
+  localStorage.setItem('ades_okr', JSON.stringify(okrConfig));
+  showToast('Objetivos OKR guardados ✓', 'success');
+}
+
+// ══ EXPORT PNG ══
+async function exportPNG() {
+  const el = document.getElementById('export-target');
+  showToast('Generando imagen…', '');
+  try {
+    const canvas = await html2canvas(el, {
+      backgroundColor: '#F0F4F8',
+      scale: 2,
+      useCORS: true,
+      logging: false,
+    });
+    const link = document.createElement('a');
+    link.download = `ADES_OPS_${currentViewDate}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('Imagen exportada correctamente ✓', 'success');
+  } catch(e) {
+    showToast('Error al exportar imagen', 'error');
+  }
+}
+
+// ══ EXPORT PDF ══
+async function exportPDF() {
+  const el = document.getElementById('export-target');
+  showToast('Generando PDF…', '');
+  try {
+    const canvas = await html2canvas(el, {
+      backgroundColor: '#F0F4F8',
+      scale: 2,
+      useCORS: true,
+      logging: false,
+    });
+    const imgData = canvas.toDataURL('image/png');
+    const { jsPDF } = window.jspdf;
+    const pxToMm = px => px * 0.264583;
+    const imgWmm = pxToMm(canvas.width);
+    const imgHmm = pxToMm(canvas.height);
+    const orientation = imgWmm > imgHmm ? 'l' : 'p';
+    const pdf = new jsPDF({ orientation, unit: 'mm', format: [imgWmm, imgHmm] });
+    pdf.addImage(imgData, 'PNG', 0, 0, imgWmm, imgHmm);
+    pdf.save(`ADES_OPS_${currentViewDate}.pdf`);
+    showToast('PDF exportado correctamente ✓', 'success');
+  } catch(e) {
+    showToast('Error al exportar PDF', 'error');
+  }
+}
+
+// ══ UTIL: calcular diferencia de tiempo en minutos ══
+function calcTimeDiff(est, real) {
+  if (!est || !real) return null;
+  const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+  return toMin(real) - toMin(est);
+}
+
+// ══ TENDENCIAS ══
+let tendRange = 7;
+function setTendRange(days, btn) {
+  tendRange = days;
+  document.querySelectorAll('[id^="tend-btn-"]').forEach(b => b.classList.remove('filtro-active'));
+  btn.classList.add('filtro-active');
+  renderTendencias();
+}
+
+function renderTendencias() {
+  const today = new Date();
+  const days = [];
+  for (let i = tendRange - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    days.push(d.toISOString().split('T')[0]);
+  }
+
+  const dayData = days.map(fecha => {
+    const recs = records[fecha] || [];
+    const total = recs.length;
+    const enTiempo = recs.filter(r => r.estado === 'En tiempo').length;
+    const demorados = recs.filter(r => r.estado === 'Demorado').length;
+    const gse = recs.filter(r => r.gse).length;
+    const inc = recs.filter(r => r.incidente).length;
+    const otp = total > 0 ? Math.round(enTiempo / total * 100) : null;
+    return { fecha, total, enTiempo, demorados, gse, inc, otp };
+  });
+
+  const totalPeriodo = dayData.reduce((s, d) => s + d.total, 0);
+  const otpProm = (() => { const valid = dayData.filter(d => d.otp !== null); return valid.length ? Math.round(valid.reduce((s,d) => s + d.otp, 0) / valid.length) : 0; })();
+  const gseTotal = dayData.reduce((s, d) => s + d.gse, 0);
+  const demoTotal = dayData.reduce((s, d) => s + d.demorados, 0);
+
+  // KPI cards periodo
+  document.getElementById('tend-kpis').innerHTML = [
+    { label: 'Vuelos del periodo', val: totalPeriodo, color: 'var(--sky-accent)' },
+    { label: 'OTP promedio', val: otpProm + '%', color: otpProm >= 80 ? 'var(--green)' : 'var(--red)' },
+    { label: 'Demoras', val: demoTotal, color: 'var(--amber)' },
+    { label: 'Fallas GSE', val: gseTotal, color: 'var(--red)' },
+  ].map(k => `<div class="kpi-card" style="border-top:3px solid ${k.color};">
+    <div class="kpi-value" style="color:${k.color};">${k.val}</div>
+    <div class="kpi-label">${k.label}</div>
+    <div class="kpi-sub">${tendRange} días</div>
+  </div>`).join('');
+
+  // OTP chart
+  const maxBar = 100;
+  const shortDate = f => { const [,m,d] = f.split('-'); return `${d}/${m}`; };
+  document.getElementById('tend-otp-chart').innerHTML = `
+    <div style="display:flex;align-items:flex-end;gap:6px;height:120px;padding:0 4px;">
+      ${dayData.map(d => {
+        const h = d.otp !== null ? Math.max(Math.round(d.otp / maxBar * 100), 4) : 4;
+        const col = d.otp === null ? 'var(--concrete)' : d.otp >= 80 ? 'var(--green)' : d.otp >= 60 ? 'var(--amber)' : 'var(--red)';
+        return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;">
+          <div style="font-size:9px;color:var(--steel);">${d.otp !== null ? d.otp + '%' : '–'}</div>
+          <div style="width:100%;height:${h}%;background:${col};border-radius:4px 4px 0 0;transition:height 0.5s;"></div>
+          <div style="font-size:9px;color:var(--steel);white-space:nowrap;">${shortDate(d.fecha)}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+
+  // Demoras chart
+  const maxD = Math.max(...dayData.map(d => d.demorados), 1);
+  document.getElementById('tend-demoras-chart').innerHTML = dayData.map(d =>
+    `<div class="estado-bar-row" style="margin-bottom:6px;">
+      <div class="estado-bar-label" style="min-width:50px;font-size:10px;">${shortDate(d.fecha)}</div>
+      <div class="estado-bar-track" style="height:14px;">
+        <div class="estado-bar-fill" style="width:${d.demorados ? Math.round(d.demorados/maxD*100) : 0}%;background:var(--amber);min-width:${d.demorados?'28px':'0'};">
+          ${d.demorados ? `<span class="estado-bar-inner-label">${d.demorados}</span>` : ''}
+        </div>
+      </div>
+      <div class="estado-bar-pct">${d.demorados}</div>
+    </div>`).join('');
+
+  // GSE chart
+  const maxG = Math.max(...dayData.map(d => d.gse), 1);
+  document.getElementById('tend-gse-chart').innerHTML = dayData.map(d =>
+    `<div class="estado-bar-row" style="margin-bottom:6px;">
+      <div class="estado-bar-label" style="min-width:50px;font-size:10px;">${shortDate(d.fecha)}</div>
+      <div class="estado-bar-track" style="height:14px;">
+        <div class="estado-bar-fill" style="width:${d.gse ? Math.round(d.gse/maxG*100) : 0}%;background:var(--red);min-width:${d.gse?'28px':'0'};">
+          ${d.gse ? `<span class="estado-bar-inner-label">${d.gse}</span>` : ''}
+        </div>
+      </div>
+      <div class="estado-bar-pct">${d.gse}</div>
+    </div>`).join('');
+
+  // Ranking aerolíneas periodo
+  const aeroRank = {};
+  days.forEach(fecha => {
+    (records[fecha] || []).forEach(r => { if (r.aerolinea) aeroRank[r.aerolinea] = (aeroRank[r.aerolinea] || 0) + 1; });
+  });
+  const aeroEntries = Object.entries(aeroRank).sort((a,b) => b[1]-a[1]);
+  const maxA = aeroEntries.length ? aeroEntries[0][1] : 1;
+  document.getElementById('tend-aero-rank').innerHTML = aeroEntries.length === 0
+    ? '<div style="font-size:12px;color:var(--steel);">Sin datos en el periodo</div>'
+    : aeroEntries.map(([name, cnt]) => `
+      <div class="estado-bar-row" style="margin-bottom:8px;">
+        <div class="estado-bar-label" style="min-width:90px;">${name}</div>
+        <div class="estado-bar-track">
+          <div class="estado-bar-fill" style="width:${Math.round(cnt/maxA*100)}%;background:var(--gold);">
+            <span class="estado-bar-inner-label">${cnt}</span>
+          </div>
+        </div>
+        <div class="estado-bar-pct" style="color:var(--ink);font-weight:600;">${cnt}</div>
+      </div>`).join('');
+}
+
+// ══ RAMPA ══
+async function saveRampaObs() {
+  const fecha = document.getElementById('rampa-fecha').value;
+  const desc = document.getElementById('rampa-desc').value.trim();
+  if (!fecha || !desc) { showToast('Fecha y descripción son obligatorias', 'error'); return; }
+  const obs = {
+    id: Date.now(),
+    fecha,
+    turno: document.getElementById('rampa-turno').value,
+    cat: document.getElementById('rampa-cat').value,
+    supervisor: document.getElementById('rampa-supervisor').value.trim(),
+    desc,
+    ts: new Date().toLocaleString('es-SV'),
+  };
+  const stored = JSON.parse(localStorage.getItem('ades_rampa') || '[]');
+  stored.push(obs);
+  localStorage.setItem('ades_rampa', JSON.stringify(stored));
+  showToast('Observación guardada ✓', 'success');
+  clearRampaForm();
+  renderRampa();
+  if (API_URL) {
+    showSync('☁️ Guardando observación…');
+    const res = await apiPost('saveRampa', obs);
+    res.ok ? hideSync() : showSync('⚠️ Error al guardar en nube');
+    setTimeout(hideSync, 3000);
+  }
+}
+
+function clearRampaForm() {
+  ['rampa-fecha','rampa-turno','rampa-cat','rampa-supervisor','rampa-desc'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.getElementById('rampa-fecha').value = todayStr();
+}
+
+async function deleteRampaObs(id) {
+  if (!confirm('¿Eliminar esta observación?')) return;
+  const stored = JSON.parse(localStorage.getItem('ades_rampa') || '[]').filter(o => Number(o.id) !== Number(id));
+  localStorage.setItem('ades_rampa', JSON.stringify(stored));
+  renderRampa();
+  if (API_URL) {
+    showSync('☁️ Sincronizando…');
+    const res = await apiPost('deleteRampa', { id: Number(id) });
+    res.ok ? hideSync() : showSync('⚠️ Error al eliminar en nube');
+    setTimeout(hideSync, 3000);
+  }
+}
+
+function renderRampa() {
+  document.getElementById('rampa-fecha').value = document.getElementById('rampa-fecha').value || todayStr();
+  const filterFecha = document.getElementById('rampa-filter-fecha').value;
+  let obs = JSON.parse(localStorage.getItem('ades_rampa') || '[]');
+  if (filterFecha) obs = obs.filter(o => o.fecha === filterFecha);
+  obs.sort((a, b) => b.id - a.id);
+  const list = document.getElementById('rampa-list');
+  const catColors = {
+    'Condiciones meteorológicas': '#3B82F6',
+    'NOTAM / Restricción operacional': '#8B5CF6',
+    'Falla de infraestructura': '#EF4444',
+    'Personal reducido': '#F59E0B',
+    'Coordinación con aerolínea': '#10B981',
+    'Incidente de seguridad': '#DC2626',
+    'Otro': '#6B7280',
+  };
+  if (obs.length === 0) {
+    list.innerHTML = '<div style="font-size:12px;color:var(--steel);padding:12px 16px;">No hay observaciones para este filtro.</div>';
+    return;
+  }
+  list.innerHTML = obs.map(o => `
+    <div class="fa-card" style="margin:8px 16px;">
+      <div class="fa-card-top">
+        <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;background:${(catColors[o.cat]||'#6B7280')}20;color:${catColors[o.cat]||'#6B7280'};">${o.cat || 'General'}</span>
+        <span style="font-size:11px;color:var(--steel);">${o.fecha} · ${o.turno || '–'}</span>
+        <div class="fa-spacer"></div>
+        ${o.supervisor ? `<span style="font-size:11px;color:var(--ink-light);">👤 ${o.supervisor}</span>` : ''}
+        <button class="action-btn" onclick="deleteRampaObs(${o.id})" title="Eliminar">🗑</button>
+      </div>
+      <div style="font-size:12px;color:var(--ink-light);line-height:1.5;">${o.desc}</div>
+      <div style="font-size:10px;color:var(--concrete);margin-top:6px;">${o.ts}</div>
+    </div>`).join('');
+}
+
+// ══ BACKUP ══
+function updateBackupStats() {
+  const fechas = Object.keys(records);
+  const totalRecs = fechas.reduce((s, f) => s + (records[f]||[]).length, 0);
+  const rampaObs = JSON.parse(localStorage.getItem('ades_rampa') || '[]').length;
+  document.getElementById('backup-stats').innerHTML =
+    `📋 <strong>${totalRecs}</strong> registros de vuelos en <strong>${fechas.length}</strong> día${fechas.length!==1?'s':''}<br>
+     🗒 <strong>${rampaObs}</strong> observaciones de rampa<br>
+     📅 Rango: <strong>${fechas.length ? fechas.sort()[0] : '–'}</strong> → <strong>${fechas.length ? fechas.sort().slice(-1)[0] : '–'}</strong>`;
+}
+
+function exportBackup() {
+  const payload = {
+    version: '2.0',
+    exportedAt: new Date().toISOString(),
+    records,
+    rampa: JSON.parse(localStorage.getItem('ades_rampa') || '[]'),
+    okr: JSON.parse(localStorage.getItem('ades_okr') || '{}'),
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `ADES_Backup_${todayStr()}.json`;
+  link.click();
+  showToast('Backup exportado correctamente ✓', 'success');
+}
+
+let importPayload = null;
+function handleFileDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').style.borderColor = 'var(--concrete)';
+  const file = e.dataTransfer.files[0];
+  if (file) readImportFile(file);
+}
+
+function previewImport(input) {
+  const file = input.files[0];
+  if (file) readImportFile(file);
+}
+
+function readImportFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      importPayload = JSON.parse(e.target.result);
+      const totalRecs = Object.values(importPayload.records || {}).reduce((s,a) => s + a.length, 0);
+      const rampaObs = (importPayload.rampa || []).length;
+      document.getElementById('import-filename').textContent = file.name;
+      document.getElementById('import-preview').style.display = 'block';
+      document.getElementById('import-preview').innerHTML =
+        `✅ Archivo válido — <strong>${totalRecs}</strong> registros de vuelos, <strong>${rampaObs}</strong> obs. de rampa.<br>
+         Exportado: ${importPayload.exportedAt ? new Date(importPayload.exportedAt).toLocaleString('es-SV') : 'desconocido'}`;
+      document.getElementById('btn-confirm-import').style.display = 'block';
+    } catch {
+      showToast('Archivo JSON inválido', 'error');
+      importPayload = null;
+    }
+  };
+  reader.readAsText(file);
+}
+
+function confirmImport() {
+  if (!importPayload) return;
+  if (!confirm('⚠️ Esto reemplazará TODOS los datos actuales. ¿Confirmas la importación?')) return;
+  records = importPayload.records || {};
+  localStorage.setItem('ades_records', JSON.stringify(records));
+  if (importPayload.rampa) localStorage.setItem('ades_rampa', JSON.stringify(importPayload.rampa));
+  if (importPayload.okr) localStorage.setItem('ades_okr', JSON.stringify(importPayload.okr));
+  importPayload = null;
+  document.getElementById('import-preview').style.display = 'none';
+  document.getElementById('btn-confirm-import').style.display = 'none';
+  document.getElementById('import-filename').textContent = '';
+  document.getElementById('import-file').value = '';
+  updateBackupStats();
+  showToast('Datos importados correctamente ✓', 'success');
+}
+
+function clearAllData() {
+  if (!confirm('⚠️ ADVERTENCIA: Esto eliminará TODOS los registros permanentemente.\n\n¿Estás seguro? Esta acción NO se puede deshacer.')) return;
+  if (!confirm('Confirma una segunda vez que deseas eliminar todos los datos.')) return;
+  localStorage.removeItem('ades_records');
+  localStorage.removeItem('ades_rampa');
+  records = {};
+  updateBackupStats();
+  renderDashboard();
+  showToast('Todos los datos eliminados', 'error');
+}
+
+// ══ REPORTE MENSUAL ══
+const MESES = ['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+function initRepSelectors() {
+  const anioSel = document.getElementById('rep-anio');
+  if (!anioSel || anioSel.options.length > 0) return;
+  const now = new Date();
+  for (let y = now.getFullYear(); y >= now.getFullYear() - 2; y--) {
+    const o = document.createElement('option');
+    o.value = y; o.textContent = y;
+    anioSel.appendChild(o);
+  }
+  document.getElementById('rep-mes').value = now.getMonth() + 1;
+}
+
+function getReporteRecords() {
+  const aerolinea = document.getElementById('rep-aerolinea').value;
+  const mes = parseInt(document.getElementById('rep-mes').value);
+  const anio = parseInt(document.getElementById('rep-anio').value);
+  if (!mes || !anio) return [];
+
+  const prefix = `${anio}-${String(mes).padStart(2,'0')}`;
+  let recs = [];
+  Object.keys(records).filter(f => f.startsWith(prefix)).forEach(f => {
+    recs = recs.concat((records[f] || []).map(r => ({...r, fecha: f})));
+  });
+  if (aerolinea) recs = recs.filter(r => r.aerolinea === aerolinea);
+  return recs.sort((a,b) => a.fecha.localeCompare(b.fecha) || (a.eta||'').localeCompare(b.eta||''));
+}
+
+function renderReporteMensual() {
+  initRepSelectors();
+  const recs = getReporteRecords();
+  const aerolinea = document.getElementById('rep-aerolinea').value || 'Todas las aerolíneas';
+  const mes = parseInt(document.getElementById('rep-mes').value);
+  const anio = parseInt(document.getElementById('rep-anio').value);
+
+  // ── KPIs ──
+  const total = recs.length;
+  const enTiempo = recs.filter(r => r.estado === 'En tiempo').length;
+  const demorados = recs.filter(r => r.estado === 'Demorado').length;
+  const cancelados = recs.filter(r => r.estado === 'Cancelado').length;
+  const gseCount = recs.filter(r => r.gse).length;
+  const incCount = recs.filter(r => r.incidente).length;
+  const otp = total > 0 ? Math.round(enTiempo / total * 100) : 0;
+  const otpColor = otp >= 85 ? 'var(--green)' : otp >= 70 ? 'var(--amber)' : 'var(--red)';
+
+  document.getElementById('rep-kpis').innerHTML = [
+    { label: 'Vuelos atendidos', val: total, color: 'var(--sky-accent)' },
+    { label: 'OTP del mes', val: otp + '%', color: otpColor },
+    { label: 'Demorados', val: demorados, color: 'var(--amber)' },
+    { label: 'Cancelados', val: cancelados, color: 'var(--red)' },
+    { label: 'Fallas GSE', val: gseCount, color: 'var(--red)' },
+  ].map(k => `<div class="kpi-card" style="border-top:3px solid ${k.color};">
+    <div class="kpi-value" style="color:${k.color};">${k.val}</div>
+    <div class="kpi-label">${k.label}</div>
+    <div class="kpi-sub">${MESES[mes]} ${anio}</div>
+  </div>`).join('');
+
+  // ── Estado chart ──
+  const estadoConfig = [
+    { label:'En tiempo', count:enTiempo, color:'#10B981' },
+    { label:'Demorado', count:demorados, color:'#F59E0B' },
+    { label:'Cancelado', count:cancelados, color:'#EF4444' },
+    { label:'Reprogramado', count:recs.filter(r=>r.estado==='Reprogramado').length, color:'#8B5CF6' },
+    { label:'Pernocta', count:recs.filter(r=>r.estado==='Pernocta').length, color:'#4A90C4' },
+    { label:'Origina', count:recs.filter(r=>r.estado==='Origina').length, color:'#1D4ED8' },
+  ].filter(e => e.count > 0);
+
+  const maxE = Math.max(...estadoConfig.map(e=>e.count), 1);
+  document.getElementById('rep-estado-chart').innerHTML = total === 0
+    ? '<div style="font-size:12px;color:var(--steel);">Sin registros</div>'
+    : estadoConfig.map(e => {
+        const pct = Math.round(e.count/total*100);
+        const bw = Math.max(Math.round(e.count/maxE*100),4);
+        return `<div class="estado-bar-row">
+          <div class="estado-bar-label"><span class="estado-bar-dot" style="background:${e.color}"></span>${e.label}</div>
+          <div class="estado-bar-track"><div class="estado-bar-fill" style="width:${bw}%;background:${e.color};">
+            <span class="estado-bar-inner-label">${e.count}</span></div></div>
+          <div class="estado-bar-pct">${pct}%</div>
+        </div>`;
+      }).join('');
+
+  // ── OTP semanal ──
+  const semanas = {};
+  recs.forEach(r => {
+    const d = new Date(r.fecha + 'T12:00:00');
+    const wk = `S${Math.ceil(d.getDate()/7)}`;
+    if (!semanas[wk]) semanas[wk] = { total:0, enTiempo:0 };
+    semanas[wk].total++;
+    if (r.estado === 'En tiempo') semanas[wk].enTiempo++;
+  });
+  const semEntries = Object.entries(semanas);
+  document.getElementById('rep-otp-semanal').innerHTML = semEntries.length === 0
+    ? '<div style="font-size:12px;color:var(--steel);">Sin datos</div>'
+    : `<div style="display:flex;align-items:flex-end;gap:8px;height:100px;">
+        ${semEntries.map(([sem, d]) => {
+          const pct = d.total > 0 ? Math.round(d.enTiempo/d.total*100) : 0;
+          const col = pct>=85?'var(--green)':pct>=70?'var(--amber)':'var(--red)';
+          return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;">
+            <div style="font-size:9px;color:var(--steel);">${pct}%</div>
+            <div style="width:100%;height:${Math.max(pct,4)}%;background:${col};border-radius:4px 4px 0 0;"></div>
+            <div style="font-size:9px;color:var(--steel);">${sem}</div>
+            <div style="font-size:8px;color:var(--concrete);">${d.total}v</div>
+          </div>`;
+        }).join('')}
+      </div>`;
+
+  // ── Demoras chart ──
+  const demoMap = {};
+  recs.filter(r=>r.estado==='Demorado').forEach(r => {
+    [...(r.demoras||[]), ...(r.demoraOtro?[r.demoraOtro]:[])].forEach(d => {
+      demoMap[d] = (demoMap[d]||0)+1;
+    });
+  });
+  const demoEntries = Object.entries(demoMap).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const maxD = demoEntries.length ? demoEntries[0][1] : 1;
+  document.getElementById('rep-demoras-chart').innerHTML = demoEntries.length === 0
+    ? '<div style="font-size:12px;color:var(--steel);">Sin demoras registradas</div>'
+    : demoEntries.map(([reason, cnt]) => `
+        <div class="estado-bar-row" style="margin-bottom:6px;">
+          <div class="estado-bar-label" style="font-size:10px;min-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${reason}">${reason}</div>
+          <div class="estado-bar-track" style="height:14px;">
+            <div class="estado-bar-fill" style="width:${Math.round(cnt/maxD*100)}%;background:var(--amber);">
+              <span class="estado-bar-inner-label">${cnt}</span>
+            </div>
+          </div>
+        </div>`).join('');
+
+  // ── Tabla de vuelos ──
+  document.getElementById('rep-vuelos-count').textContent = `${total} vuelo${total!==1?'s':''} · ${MESES[mes]} ${anio}`;
+  const badgeClass = { 'En tiempo':'badge-entiempo','Demorado':'badge-demorado','Cancelado':'badge-cancelado','Reprogramado':'badge-reprogramado','Pernocta':'badge-pernocta','Origina':'badge-origina' };
+
+  document.getElementById('rep-tabla-vuelos').innerHTML = total === 0
+    ? '<div style="padding:24px;font-size:13px;color:var(--steel);text-align:center;">Sin registros para este periodo y cliente.</div>'
+    : `<table style="width:100%;border-collapse:collapse;font-size:11px;">
+        <thead>
+          <tr style="background:var(--sky-accent);color:white;">
+            <th style="padding:8px 10px;text-align:left;">Fecha</th>
+            <th>ETA</th><th>ATA</th><th>Δ Llg</th>
+            <th>ETD</th><th>ATD</th><th>Δ Sal</th>
+            <th>Vuelo</th><th>Estado</th><th>Demora / Motivo</th>
+            <th>GSE</th><th>INC</th><th>Supervisor</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${recs.map((r,i) => {
+            const diffLlg = calcTimeDiff(r.eta, r.ata);
+            const diffSal = calcTimeDiff(r.etd, r.atd);
+            const fmtDiff = d => d===null?'–':(d>0?`<span style="color:#EF4444;">+${d}m</span>`:`<span style="color:#10B981;">${d}m</span>`);
+            const motivo = [...(r.demoras||[]),r.demoraOtro||''].filter(Boolean).join(', ');
+            return `<tr style="background:${i%2?'var(--runway)':'white'};border-bottom:1px solid var(--concrete);">
+              <td style="padding:6px 10px;white-space:nowrap;">${r.fecha}</td>
+              <td style="text-align:center;font-family:monospace;">${r.eta||'–'}</td>
+              <td style="text-align:center;font-family:monospace;">${r.ata||'–'}</td>
+              <td style="text-align:center;">${fmtDiff(diffLlg)}</td>
+              <td style="text-align:center;font-family:monospace;">${r.etd||'–'}</td>
+              <td style="text-align:center;font-family:monospace;">${r.atd||'–'}</td>
+              <td style="text-align:center;">${fmtDiff(diffSal)}</td>
+              <td style="font-family:monospace;font-weight:700;padding:6px 8px;">${r.vuelo}</td>
+              <td style="padding:6px 8px;"><span class="badge ${badgeClass[r.estado]||''}" style="font-size:9px;">${r.estado}</span></td>
+              <td style="font-size:10px;color:var(--ink-light);max-width:130px;">${motivo||'–'}</td>
+              <td style="text-align:center;">${r.gse?'⚠️':'–'}</td>
+              <td style="text-align:center;">${r.incidente?'🚨':'–'}</td>
+              <td style="font-size:10px;">${r.supervisor||'–'}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+}
+
+// ══ EXPORT REPORTE PDF ══
+async function exportReportePDF() {
+  initRepSelectors();
+  const recs = getReporteRecords();
+  const aerolinea = document.getElementById('rep-aerolinea').value || 'Todas las aerolíneas';
+  const mes = parseInt(document.getElementById('rep-mes').value);
+  const anio = parseInt(document.getElementById('rep-anio').value);
+  if (!recs.length) { showToast('Sin registros para generar el reporte', 'error'); return; }
+  showToast('Generando PDF institucional…', '');
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'l', unit: 'mm', format: 'a4' });
+    const W = 297, H = 210, mg = 14;
+
+    // ────────────────────────────────────────────
+    // PORTADA
+    // ────────────────────────────────────────────
+    pdf.setFillColor(15, 44, 89);
+    pdf.rect(0, 0, W, H, 'F');
+
+    // Franja dorada lateral
+    pdf.setFillColor(184, 134, 11);
+    pdf.rect(0, 0, 6, H, 'F');
+
+    // Título principal
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(28);
+    pdf.setTextColor(255, 255, 255);
+    pdf.text('REPORTE DE PERFORMANCE', mg + 8, 52);
+    pdf.setFontSize(28);
+    pdf.setTextColor(184, 134, 11);
+    pdf.text('OPERACIONAL MENSUAL', mg + 8, 66);
+
+    // Línea divisoria
+    pdf.setDrawColor(184, 134, 11);
+    pdf.setLineWidth(0.8);
+    pdf.line(mg + 8, 72, W - mg, 72);
+
+    // Datos del reporte
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(13);
+    pdf.setTextColor(200, 200, 200);
+    pdf.text(`Cliente: `, mg + 8, 84);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(255, 255, 255);
+    pdf.text(aerolinea, mg + 30, 84);
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setTextColor(200, 200, 200);
+    pdf.text(`Periodo: `, mg + 8, 93);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(255, 255, 255);
+    pdf.text(`${MESES[mes]} ${anio}`, mg + 30, 93);
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setTextColor(200, 200, 200);
+    pdf.text(`Aeropuerto: `, mg + 8, 102);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(255, 255, 255);
+    pdf.text('Aeropuerto Internacional Óscar Arnulfo Romero y Galdámez (SAL/MSLP)', mg + 42, 102);
+
+    // KPIs portada
+    const total = recs.length;
+    const enT = recs.filter(r => r.estado === 'En tiempo').length;
+    const dem = recs.filter(r => r.estado === 'Demorado').length;
+    const can = recs.filter(r => r.estado === 'Cancelado').length;
+    const gse = recs.filter(r => r.gse).length;
+    const inc = recs.filter(r => r.incidente).length;
+    const otp = total > 0 ? Math.round(enT / total * 100) : 0;
+
+    const kpiBoxes = [
+      { label: 'VUELOS', val: String(total) },
+      { label: 'OTP', val: otp + '%' },
+      { label: 'EN TIEMPO', val: String(enT) },
+      { label: 'DEMORADOS', val: String(dem) },
+      { label: 'CANCELADOS', val: String(can) },
+      { label: 'FALLAS GSE', val: String(gse) },
+      { label: 'INCIDENTES', val: String(inc) },
+    ];
+    const boxW = (W - mg * 2 - 8) / kpiBoxes.length;
+    let bx = mg + 8;
+    kpiBoxes.forEach(k => {
+      pdf.setFillColor(255,255,255,30);
+      pdf.setDrawColor(184,134,11);
+      pdf.setLineWidth(0.4);
+      pdf.roundedRect(bx, 118, boxW - 3, 26, 2, 2, 'D');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(16);
+      pdf.setTextColor(255,255,255);
+      pdf.text(k.val, bx + (boxW-3)/2, 129, { align: 'center' });
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(7);
+      pdf.setTextColor(184,134,11);
+      pdf.text(k.label, bx + (boxW-3)/2, 140, { align: 'center' });
+      bx += boxW;
+    });
+
+    // Pie portada
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(16);
+    pdf.setTextColor(255,255,255);
+    pdf.text('AERODESPACHOS DE EL SALVADOR', W/2, 168, { align: 'center' });
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(9);
+    pdf.setTextColor(184,134,11);
+    pdf.text('ADESSAL · Ground Handling Services', W/2, 176, { align: 'center' });
+    pdf.setTextColor(150,150,150);
+    pdf.setFontSize(8);
+    pdf.text(`Generado: ${new Date().toLocaleString('es-SV')} · Ground Operations Manager`, W/2, 184, { align: 'center' });
+
+    // ────────────────────────────────────────────
+    // PÁGINA 2 — Tabla de vuelos
+    // ────────────────────────────────────────────
+    pdf.addPage();
+
+    // Header página
+    pdf.setFillColor(15,44,89);
+    pdf.rect(0, 0, W, 16, 'F');
+    pdf.setFillColor(184,134,11);
+    pdf.rect(0,0,4,16,'F');
+    pdf.setFont('helvetica','bold');
+    pdf.setFontSize(10);
+    pdf.setTextColor(255,255,255);
+    pdf.text(`ADESSAL · Performance ${aerolinea} · ${MESES[mes]} ${anio}`, mg + 4, 10.5);
+    pdf.setFont('helvetica','normal');
+    pdf.setFontSize(8);
+    pdf.setTextColor(184,134,11);
+    pdf.text('Detalle de operaciones', W - mg, 10.5, { align: 'right' });
+
+    let y = 22;
+    // Cabecera tabla
+    const cols = [
+      { h:'Fecha', w:20 },{ h:'ETA', w:13 },{ h:'ATA', w:13 },{ h:'Δ Llg', w:12 },
+      { h:'ETD', w:13 },{ h:'ATD', w:13 },{ h:'Δ Sal', w:12 },
+      { h:'Vuelo', w:18 },{ h:'Estado', w:22 },
+      { h:'Motivo demora', w:42 },{ h:'GSE', w:10 },{ h:'INC', w:10 },{ h:'Supervisor', w:30 },
+    ];
+    pdf.setFillColor(15,44,89);
+    pdf.rect(mg, y, W-mg*2, 8, 'F');
+    pdf.setFont('helvetica','bold');
+    pdf.setFontSize(6.5);
+    pdf.setTextColor(255,255,255);
+    let cx = mg + 2;
+    cols.forEach(c => { pdf.text(c.h, cx, y+5.5); cx += c.w; });
+    y += 8;
+
+    const estadoColors = { 'En tiempo':[16,185,129],'Demorado':[245,158,11],'Cancelado':[239,68,68],'Reprogramado':[139,92,246],'Pernocta':[74,144,196],'Origina':[29,78,216] };
+    let rowAlt = false;
+
+    for (const r of recs) {
+      const noteLines = [];
+      if (r.gse && r.gseDesc) noteLines.push(`GSE: ${r.gseDesc}`);
+      if (r.incidente && r.incDesc) noteLines.push(`INC(${r.incTipo||''}): ${r.incDesc}`);
+      const rowH = noteLines.length ? 14 : 8;
+
+      if (y + rowH > H - 10) {
+        pdf.addPage();
+        pdf.setFillColor(15,44,89); pdf.rect(0,0,W,16,'F');
+        pdf.setFillColor(184,134,11); pdf.rect(0,0,4,16,'F');
+        pdf.setFont('helvetica','bold'); pdf.setFontSize(10); pdf.setTextColor(255,255,255);
+        pdf.text(`ADESSAL · ${aerolinea} · ${MESES[mes]} ${anio} (cont.)`, mg+4, 10.5);
+        y = 22;
+        pdf.setFillColor(15,44,89); pdf.rect(mg,y,W-mg*2,8,'F');
+        pdf.setFont('helvetica','bold'); pdf.setFontSize(6.5); pdf.setTextColor(255,255,255);
+        cx = mg+2; cols.forEach(c=>{ pdf.text(c.h,cx,y+5.5); cx+=c.w; }); y+=8;
+      }
+
+      const rc = rowAlt ? [250,243,223] : [255,255,255];
+      pdf.setFillColor(...rc); pdf.rect(mg, y, W-mg*2, rowH, 'F');
+      rowAlt = !rowAlt;
+
+      const fmtD = (e, a) => {
+        const d = calcTimeDiff(e, a);
+        return d === null ? '–' : (d > 0 ? `+${d}m` : `${d}m`);
+      };
+      const motivo = [...(r.demoras||[]),r.demoraOtro||''].filter(Boolean).join(', ');
+      const row = [
+        r.fecha, r.eta||'–', r.ata||'–', fmtD(r.eta,r.ata),
+        r.etd||'–', r.atd||'–', fmtD(r.etd,r.atd),
+        r.vuelo, r.estado,
+        (motivo||'–').substring(0,38), r.gse?'Sí':'–', r.incidente?'Sí':'–', (r.supervisor||'–').substring(0,18),
+      ];
+
+      pdf.setFont('helvetica','normal'); pdf.setFontSize(6.5);
+      cx = mg+2;
+      cols.forEach((c,i) => {
+        if (i === 8) {
+          const ec = estadoColors[r.estado];
+          if (ec) { pdf.setTextColor(...ec); pdf.setFont('helvetica','bold'); }
+        } else if (i === 3 || i === 6) {
+          const val = row[i];
+          const isLate = val.startsWith('+');
+          const isEarly = val.startsWith('-');
+          pdf.setTextColor(isLate?239:isEarly?16:138, isLate?68:isEarly?185:132, isLate?68:isEarly?129:117);
+          pdf.setFont('helvetica','bold');
+        } else {
+          pdf.setTextColor(30,35,48); pdf.setFont('helvetica','normal');
+        }
+        pdf.text(String(row[i]||''), cx, y+5.5); cx += c.w;
+      });
+
+      if (noteLines.length) {
+        pdf.setFont('helvetica','italic'); pdf.setFontSize(5.8);
+        pdf.setTextColor(74,69,56);
+        pdf.text(noteLines.join(' | ').substring(0,120), mg+4, y+11);
+      }
+
+      pdf.setDrawColor(228,224,212);
+      pdf.line(mg, y+rowH, W-mg, y+rowH);
+      y += rowH;
+    }
+
+    // ────────────────────────────────────────────
+    // PÁGINA 3 — Análisis
+    // ────────────────────────────────────────────
+    pdf.addPage();
+    pdf.setFillColor(15,44,89); pdf.rect(0,0,W,16,'F');
+    pdf.setFillColor(184,134,11); pdf.rect(0,0,4,16,'F');
+    pdf.setFont('helvetica','bold'); pdf.setFontSize(10); pdf.setTextColor(255,255,255);
+    pdf.text(`ADESSAL · Análisis de Performance · ${MESES[mes]} ${anio}`, mg+4, 10.5);
+    y = 26;
+
+    // Bloque resumen ejecutivo
+    pdf.setFillColor(244,242,236); pdf.roundedRect(mg, y, W-mg*2, 28, 3, 3, 'F');
+    pdf.setFont('helvetica','bold'); pdf.setFontSize(9); pdf.setTextColor(15,44,89);
+    pdf.text('RESUMEN EJECUTIVO', mg+6, y+8);
+    pdf.setFont('helvetica','normal'); pdf.setFontSize(8); pdf.setTextColor(74,69,56);
+    const lineas = [
+      `Durante ${MESES[mes]} ${anio}, ADESSAL atendió ${total} operación${total!==1?'es':''} para ${aerolinea}.`,
+      `OTP del periodo: ${otp}% (${enT} vuelos en tiempo de ${total} totales). Demoras: ${dem}. Cancelados: ${can}.`,
+      `Fallas de equipo GSE registradas: ${gse}. Incidentes operacionales: ${inc}.`,
+    ];
+    lineas.forEach((l,i) => pdf.text(l, mg+6, y+15+i*6));
+    y += 34;
+
+    // Supervisores del periodo
+    const supMap = {};
+    recs.forEach(r => { supMap[r.supervisor] = (supMap[r.supervisor]||0)+1; });
+    const supEntries = Object.entries(supMap).sort((a,b)=>b[1]-a[1]);
+    pdf.setFont('helvetica','bold'); pdf.setFontSize(8); pdf.setTextColor(15,44,89);
+    pdf.text('SUPERVISORES — VUELOS ATENDIDOS', mg, y); y+=6;
+    const maxS = supEntries.length ? supEntries[0][1] : 1;
+    supEntries.slice(0,8).forEach(([name,cnt]) => {
+      const bw = Math.round(cnt/maxS*(W-mg*2-60));
+      pdf.setFillColor(184,134,11); pdf.rect(mg+50, y, bw, 5, 'F');
+      pdf.setFont('helvetica','normal'); pdf.setFontSize(7); pdf.setTextColor(74,69,56);
+      pdf.text((name||'Sin asignar').substring(0,22), mg, y+4);
+      pdf.setFont('helvetica','bold'); pdf.setTextColor(15,44,89);
+      pdf.text(String(cnt), mg+52+bw, y+4);
+      y += 8;
+    });
+    y += 6;
+
+    // Motivos de demora
+    if (demoEntries.length) {
+      pdf.setFont('helvetica','bold'); pdf.setFontSize(8); pdf.setTextColor(15,44,89);
+      pdf.text('MOTIVOS DE DEMORA', mg, y); y+=6;
+      const maxDD = demoEntries[0][1];
+      demoEntries.slice(0,6).forEach(([reason,cnt]) => {
+        const bw = Math.round(cnt/maxDD*(W-mg*2-60));
+        pdf.setFillColor(245,158,11); pdf.rect(mg+50, y, bw, 5, 'F');
+        pdf.setFont('helvetica','normal'); pdf.setFontSize(7); pdf.setTextColor(74,69,56);
+        pdf.text(reason.substring(0,22), mg, y+4);
+        pdf.setFont('helvetica','bold'); pdf.setTextColor(15,44,89);
+        pdf.text(String(cnt), mg+52+bw, y+4);
+        y += 8;
+      });
+    }
+
+    // Firma y pie
+    y = H - 28;
+    pdf.setDrawColor(184,134,11); pdf.setLineWidth(0.5);
+    pdf.line(mg, y, mg+60, y);
+    pdf.setFont('helvetica','normal'); pdf.setFontSize(7); pdf.setTextColor(138,132,117);
+    pdf.text('Ground Operations Manager', mg, y+5);
+    pdf.text('Aerodespachos de El Salvador — ADESSAL', mg, y+10);
+    pdf.setFont('helvetica','italic');
+    pdf.text('Documento interno. Generado automáticamente por ADES OPS Control Diario.', W/2, H-6, { align:'center' });
+
+    pdf.save(`ADES_Reporte_${aerolinea.replace(/\s/g,'_')}_${MESES[mes]}_${anio}.pdf`);
+    showToast('PDF institucional generado ✓', 'success');
+  } catch(e) {
+    console.error(e);
+    showToast('Error al generar PDF', 'error');
+  }
+}
+
+// ══ EXPORT CSV ══
+function exportReporteCSV() {
+  initRepSelectors();
+  const recs = getReporteRecords();
+  const aerolinea = document.getElementById('rep-aerolinea').value || 'Todas';
+  const mes = parseInt(document.getElementById('rep-mes').value);
+  const anio = parseInt(document.getElementById('rep-anio').value);
+  if (!recs.length) { showToast('Sin registros para exportar', 'error'); return; }
+
+  const headers = ['Fecha','Vuelo','Aerolínea','ETA','ATA','Δ Llegada (min)','ETD','ATD','Δ Salida (min)','Estado','Demoras','GSE','Desc GSE','Incidente','Tipo INC','Desc INC','Supervisor','Tipo Op','Observaciones'];
+  const rows = recs.map(r => [
+    r.fecha, r.vuelo, r.aerolinea,
+    r.eta||'', r.ata||'', calcTimeDiff(r.eta,r.ata)??'',
+    r.etd||'', r.atd||'', calcTimeDiff(r.etd,r.atd)??'',
+    r.estado,
+    [...(r.demoras||[]),(r.demoraOtro||'')].filter(Boolean).join(' | '),
+    r.gse?'Sí':'No', r.gseDesc||'',
+    r.incidente?'Sí':'No', r.incTipo||'', r.incDesc||'',
+    r.supervisor||'', r.tipoOp||'', r.observaciones||'',
+  ].map(v => `"${String(v).replace(/"/g,'""')}"`));
+
+  const csv = [headers.map(h=>`"${h}"`).join(','), ...rows.map(r=>r.join(','))].join('\n');
+  const blob = new Blob(['\uFEFF'+csv], { type:'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `ADES_${aerolinea.replace(/\s/g,'_')}_${MESES[mes]}_${anio}.csv`;
+  link.click();
+  showToast('CSV exportado ✓', 'success');
+}
+
+// ══ TOAST ══
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.className = 'toast', 2800);
+}
+
+// ══ INIT ══
+async function init() {
+  document.getElementById('current-date-label').textContent = new Date().toLocaleDateString('es-SV', { weekday: 'short', month: 'short', day: 'numeric' });
+  const fFecha = document.getElementById('f-fecha');
+  if (fFecha) fFecha.value = todayStr();
+  const rFecha = document.getElementById('rampa-fecha');
+  if (rFecha) rFecha.value = todayStr();
+  loadOKRInputs();
+
+  // Sincronizar desde API si está configurada
+  await syncFromAPI();
+
+  renderDashboard();
+  renderFormFlightsList();
+  updateBackupStats();
+  initRepSelectors();
+}
+
+// No llamar init() aquí — se llama desde login
+
+</script>
+<!-- ══════════════ LOGIN MODAL ══════════════ -->
+<div id="login-overlay" style="
+  position:fixed;inset:0;z-index:9999;
+  background:linear-gradient(135deg,#0A1F44 0%,#0D2B6B 60%,#1A3A8F 100%);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;">
+  <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:40px 36px;width:340px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.4);">
+    <div style="width:56px;height:56px;background:linear-gradient(135deg,#D4920A,#FFCE3D);border-radius:14px;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 16px rgba(212,146,10,0.4);">✈️</div>
+    <div style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.3px;">ADES OPS Control Diario</div>
+    <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-top:4px;margin-bottom:28px;">Aerodespachos de El Salvador · SAL/MSLP</div>
+
+    <!-- Modo visitante -->
+    <button onclick="enterVisitorMode()" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.07);color:#fff;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:10px;transition:all 0.15s;" onmouseover="this.style.background='rgba(255,255,255,0.14)'" onmouseout="this.style.background='rgba(255,255,255,0.07)'">
+      👁 Ver dashboard (acceso público)
+    </button>
+
+    <!-- Separador -->
+    <div style="display:flex;align-items:center;gap:10px;margin:14px 0;">
+      <div style="flex:1;height:1px;background:rgba(255,255,255,0.12);"></div>
+      <span style="font-size:11px;color:rgba(255,255,255,0.35);">ACCESO SUPERVISOR</span>
+      <div style="flex:1;height:1px;background:rgba(255,255,255,0.12);"></div>
+    </div>
+
+    <!-- Modo supervisor -->
+    <input type="password" id="login-password" placeholder="Contraseña de supervisor"
+      style="width:100%;box-sizing:border-box;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:13px;margin-bottom:10px;outline:none;"
+      onkeydown="if(event.key==='Enter')loginSupervisor()"
+      onfocus="this.style.borderColor='#D4920A'" onblur="this.style.borderColor='rgba(255,255,255,0.2)'">
+    <button onclick="loginSupervisor()" style="width:100%;padding:12px;border-radius:10px;border:none;background:linear-gradient(135deg,#D4920A,#FFCE3D);color:#0D1B3E;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(212,146,10,0.45);transition:all 0.15s;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='none'">
+      🔐 Entrar como supervisor
+    </button>
+    <div id="login-error" style="font-size:11px;color:#F03E3E;margin-top:10px;display:none;">Contraseña incorrecta. Intenta nuevamente.</div>
+  </div>
+  <div style="font-size:10px;color:rgba(255,255,255,0.25);margin-top:20px;">Cargando datos en tiempo real desde Google Sheets…</div>
+  <div id="login-sync-status" style="font-size:11px;color:rgba(0,180,216,0.8);margin-top:6px;"></div>
+</div>
+
+<!-- Indicador de modo -->
+<div id="mode-badge" style="display:none;position:fixed;bottom:16px;right:16px;z-index:500;padding:6px 14px;border-radius:20px;font-size:11px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,0.2);"></div>
+
+<!-- Indicador de sync -->
+<div id="sync-indicator" style="display:none;position:fixed;bottom:16px;left:16px;z-index:500;padding:6px 14px;border-radius:20px;font-size:11px;font-weight:600;background:rgba(255,255,255,0.95);border:1px solid var(--concrete);color:var(--steel);box-shadow:var(--shadow);"></div>
+
+</body>
+</html>
